@@ -7,6 +7,7 @@
 - `/home` and `/pricing` are public; all app routes require Clerk sign-in
 - Sign-in: Google OAuth + email; sign-out button in sidebar footer with user name/email
 - Admin routes use separate JWT auth (independent of Clerk)
+**Agent Profile:** `/settings` page — stores senderName, firmName, barNumber, address, city, state, zip, phone, email in `agent_profiles` DB table. Documents route fetches profile on every generation and injects real values into AI prompt — no more [SENDER NAME] placeholders in generated docs.
 
 ---
 

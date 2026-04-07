@@ -10,3 +10,4 @@ export * from "./businessAccounts";
 export * from "./businessViolations";
 export * from "./businessProcessSteps";
 export * from "./businessDocuments";
+export * from "./agentProfiles";

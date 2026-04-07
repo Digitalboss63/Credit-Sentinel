@@ -14,6 +14,7 @@ import AccountDetail from "@/pages/accounts/[id]";
 import AccountReport from "@/pages/accounts/report";
 import Questionnaire from "@/pages/questionnaire/[id]";
 import DocumentsList from "@/pages/documents/index";
+import SettingsPage from "@/pages/settings";
 import HomePage from "@/pages/home";
 import PricingPage from "@/pages/pricing";
 
@@ -102,6 +103,7 @@ function DashboardRoute() {
             <Route path="/accounts/:id" component={AccountDetail} />
             <Route path="/questionnaire/:id" component={Questionnaire} />
             <Route path="/documents" component={DocumentsList} />
+            <Route path="/settings" component={SettingsPage} />
             <Route component={NotFound} />
           </Switch>
         </Layout>

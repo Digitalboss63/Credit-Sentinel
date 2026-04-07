@@ -30,27 +30,62 @@ interface QuestionnaireAnswers {
   [questionId: string]: string;
 }
 
+export interface AgentProfileInfo {
+  senderName: string;
+  firmName: string;
+  barNumber: string;
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  phone: string;
+  email: string;
+}
+
 export async function generateLegalDocument(
   documentType: DocumentType,
   account: AccountInfo,
   answers: QuestionnaireAnswers,
-  additionalContext: string | null
+  additionalContext: string | null,
+  profile?: AgentProfileInfo | null
 ): Promise<string> {
   const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+  const hasProfile = profile && profile.senderName;
+  const senderName = hasProfile ? profile.senderName : "[SENDER NAME]";
+  const firmName = hasProfile && profile.firmName ? profile.firmName : "";
+  const barNumber = hasProfile && profile.barNumber ? `Bar No. ${profile.barNumber}` : "";
+  const senderAddress = hasProfile ? profile.address : "[ADDRESS]";
+  const senderCityStateZip = hasProfile ? `${profile.city}, ${profile.state} ${profile.zip}`.trim() : "[CITY, STATE ZIP]";
+  const senderPhone = hasProfile ? profile.phone : "[PHONE]";
+  const senderEmail = hasProfile ? profile.email : "[EMAIL]";
+
+  const senderBlock = [
+    senderName,
+    firmName,
+    barNumber,
+    senderAddress,
+    senderCityStateZip,
+    senderPhone,
+    senderEmail,
+  ].filter(Boolean).join("\n");
 
   const systemPrompt = `You are a master paralegal specializing in credit law, UCC, FCRA, FDCPA, TILA, and debt discharge processes. You draft precise, legally-grounded dispute and protest documents under attorney supervision.
 
 DOCUMENT STANDARDS (Global Build Protocols):
 - All documents must be formatted as professional legal correspondence
-- Begin with date, sender information [SENDER NAME], [ADDRESS], [CITY, STATE ZIP]
-- Include proper recipient block
+- Begin with date, then the sender block EXACTLY as provided below — do NOT add placeholders for sender info
+- Include proper recipient block (use [RECIPIENT ADDRESS] only if recipient address is unknown)
 - Include RE: line with account number and claim type
 - Use "WITHOUT PREJUDICE — UCC 1-308" notation near signature
-- Close with proper signature block
+- Close with proper signature block using the sender name provided
 - Include all relevant legal citations
 - Use formal, authoritative legal language
 - Include all required legal notices and rights disclosures
 - Format: use clear paragraph breaks, numbered lists where appropriate
+
+SENDER INFORMATION (use exactly as written — no brackets, no placeholders):
+${senderBlock}
 
 The attorney reviewing these documents is a licensed attorney. These are attorney work product documents.`;
 
@@ -233,7 +268,7 @@ Additional context: ${additionalContext || "None"}`,
 
 ${documentPrompts[documentType]}
 
-Write the complete, ready-to-use legal document. Use [BRACKETS] for fields that must be filled in by the user (name, address, etc.). Format professionally with proper legal document structure. Do NOT add any explanation or commentary — just the document itself.`;
+Write the complete, ready-to-use legal document. Use the SENDER INFORMATION provided in the system prompt exactly as written — do NOT use brackets or placeholders for sender name, address, phone, or email. Only use [BRACKETS] for unknown recipient information such as [RECIPIENT ADDRESS]. Format professionally with proper legal document structure. Do NOT add any explanation or commentary — just the document itself.`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-5.2",

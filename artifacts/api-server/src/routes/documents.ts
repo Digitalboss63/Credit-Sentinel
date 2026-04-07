@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, accountsTable, documentsTable, questionnaireAnswersTable } from "@workspace/db";
+import { db, accountsTable, documentsTable, questionnaireAnswersTable, agentProfilesTable } from "@workspace/db";
 import {
   GenerateDocumentBody,
   GetDocumentParams,
@@ -44,6 +44,9 @@ router.post("/documents/generate", async (req, res): Promise<void> => {
     answers[a.questionId] = a.answer;
   }
 
+  // Load agent profile for auto-filling sender info
+  const [agentProfile] = await db.select().from(agentProfilesTable).limit(1);
+
   req.log.info({ accountId, documentType }, "Generating legal document");
 
   const content = await generateLegalDocument(
@@ -63,7 +66,8 @@ router.post("/documents/generate", async (req, res): Promise<void> => {
       notes: account.notes,
     },
     answers,
-    additionalContext ?? null
+    additionalContext ?? null,
+    agentProfile ?? null
   );
 
   const documentName = `${documentType} — ${account.creditorName} #${account.accountNumber}`;
