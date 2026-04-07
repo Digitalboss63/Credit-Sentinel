@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Claytara Credit Analysis"
+version = "1.0.0"
+id = "artifacts/credit-analysis"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21657
+
+[services.development]
+run = "pnpm --filter @workspace/credit-analysis run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/credit-analysis", "run", "build" ]
+publicDir = "artifacts/credit-analysis/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21657"
+BASE_PATH = "/"
