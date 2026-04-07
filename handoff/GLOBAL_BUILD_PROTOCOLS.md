@@ -54,13 +54,29 @@ Hand this document to any new chat session to resume exactly where we left off.
 
 ### NEXT STEPS — What the New Chat Must Do
 
-**TransUnion report has NOT been uploaded yet. That is the immediate next action.**
+**Volume V is COMPLETE. TransUnion report was uploaded and analyzed (32 accounts in DB). Volume V DOCX is downloadable from the Documents page in the app.**
 
-1. User will upload TransUnion credit report. Analyze it and produce **Volume V — Final Three-Bureau Master Plan** using the build protocols in this document.
-2. Cross-reference every TransUnion account against Equifax and Experian. Flag all new discrepancies.
-3. Locate TitleMax tradeline on TransUnion. Apply Volume II discharge process.
-4. When TransUnion analysis is complete — next phase is **ARBITRATION NAVIGATION** using USC codes. The attorney has USC code context to provide.
-5. The long-term goal is building an APP that walks any user through this process and generates documents automatically. (The app is now being built — Credit Sentinel.)
+1. ~~Upload TransUnion credit report~~ — DONE. 32 TU accounts in database.
+2. ~~Produce Volume V — Final Three-Bureau Master Plan~~ — DONE. Download from app Documents page → "Volume V" red card → "Download DOCX".
+3. Next phase: **ARBITRATION NAVIGATION** using USC codes. Attorney has USC code context to provide. Accounts with arbitration clauses: Capital One *9232, Credit One *1860, WebBank/Avant *4485, TitleMax *1234, Midland Credit (via original creditor agreements).
+4. Remaining app features pending user go-ahead: D&B Business Credit module (DB schema done, no routes/frontend), async upload flow, admin pricing sync ($149→$49.99), upload rate limiting.
+
+### Settings / Agent Profile
+- Settings page added at `/settings` — sidebar link active
+- Agent fills in: name, firm, bar number, address, phone, email
+- Every document generation auto-injects these values — no more [SENDER NAME] placeholders
+- API: GET/PUT `/api/settings/profile` → `agent_profiles` table
+
+### Volume V — What Is In The Document
+- Section I: TransUnion Account Summary (deduplicated, 19 unique accounts, full detail cards)
+- Section II: Three-Bureau Cross-Reference (TU vs EXP vs EFX discrepancy table)
+- Section III: TitleMax — CONFIRMED on TU — full 18-step Volume II process
+- Section IV: New accounts found only on TU (PadSplit, Bank of Missouri, Kikoff Power, Capital One duplicate)
+- Section V: Complete Three-Bureau Priority Action Table
+- Section VI: Immediate Actions This Week (8 time-sensitive items)
+- Section VII: PROTECT accounts — do not disturb
+- Section VIII: Master Timeline — all deletions
+- Section IX: Next Phase — Arbitration Navigation accounts
 
 ---
 

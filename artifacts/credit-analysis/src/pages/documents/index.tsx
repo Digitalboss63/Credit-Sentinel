@@ -8,8 +8,10 @@ import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Copy, Trash2, Loader2, Download } from "lucide-react";
+import { FileText, Copy, Trash2, Loader2, Download, BookOpen } from "lucide-react";
 import type { Document } from "@workspace/api-client-react";
+
+const API_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") + "/api";
 
 export default function DocumentsList() {
   const { data: documents, isLoading } = useListDocuments();
@@ -36,11 +38,51 @@ export default function DocumentsList() {
     }
   };
 
+  const [v5Loading, setV5Loading] = useState(false);
+
+  const handleDownloadV5 = async () => {
+    setV5Loading(true);
+    try {
+      const res = await fetch(`${API_BASE}/volumes/v5/download`, { credentials: "include" });
+      if (!res.ok) throw new Error("Generation failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Lamont_TransUnion_FinalPlan_Vol5.docx";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Volume V downloaded successfully" });
+    } catch {
+      toast({ title: "Download failed", description: "Check API server logs", variant: "destructive" });
+    } finally {
+      setV5Loading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-primary">Document Library</h1>
         <p className="text-muted-foreground mt-1">Generated dispute letters, notices, and legal demands.</p>
+      </div>
+
+      <div className="rounded-lg border-2 border-[#C00000] bg-[#FFECEC] p-5 flex items-start gap-4">
+        <BookOpen className="h-8 w-8 text-[#C00000] shrink-0 mt-0.5" />
+        <div className="flex-1">
+          <div className="font-bold text-[#7B0000] text-lg">Volume V — TransUnion Final Three-Bureau Master Plan</div>
+          <div className="text-sm text-[#7B0000] mt-1">
+            Lamont Houser Junior — Complete cross-bureau analysis (TU + EXP + EFX), TitleMax confirmation, discrepancy report, duplicate tradeline flags, immediate action table, and master deletion timeline.
+          </div>
+        </div>
+        <Button
+          onClick={handleDownloadV5}
+          disabled={v5Loading}
+          className="bg-[#C00000] hover:bg-[#900000] text-white shrink-0"
+        >
+          {v5Loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
+          {v5Loading ? "Building..." : "Download DOCX"}
+        </Button>
       </div>
 
       {isLoading ? (
