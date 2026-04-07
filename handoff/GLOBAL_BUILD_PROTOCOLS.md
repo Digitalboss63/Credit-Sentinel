@@ -305,6 +305,43 @@ Before presenting any DOCX document — verify every item:
 
 ---
 
+---
+
+## SESSION CHANGE LOG — April 7, 2026 (Evening)
+
+### DB Cleanup — Duplicate Account Removal
+- Deleted 15 duplicate TransUnion accounts (IDs 4–16, 18–19) — first upload batch, less complete
+- Kept IDs 20–34 (second TU batch, more detail) + ID 3 (TitleMax TU) + ID 17 (Mariner *0080 paid)
+- Split TitleMax `EFX+EXP` combined entries into proper bureau records: ID 1 → EFX, ID 2 → EXP
+- Clean DB now: 32 accounts — EFX: 1, EXP: 14, TU: 17
+
+### Accounts Page Rebuild (`accounts/index.tsx`)
+- Added bureau filter tabs: All / Experian / TransUnion / Equifax / Cross-Bureau View
+- Added Bureau column to every table row (colored badge: EXP=blue, TU=purple, EFX=red)
+- Added Status column (Charged Off, Collection, Delinquent, Current, Closed)
+- Table rows sorted by priority (IMMEDIATE → URGENT → HIGH → PROTECT → MONITOR)
+- Red left border on IMMEDIATE rows, amber on URGENT, blue on PROTECT
+- Balances now display as formatted dollar amounts with correct bureau attribution
+
+### Reporting Agency Dispute Targets
+- Added three-column bureau targeting panel at top of Accounts page
+- Shows EXP, TU, EFX with mailing address, phone, dispute contact, and tradeline count per bureau
+- Foundation for generating FCRA § 1681i dispute letters directed AT the bureaus (not just creditors)
+
+### Cross-Bureau View (New Tab)
+- Groups accounts by creditor across all three bureaus side by side
+- Red row highlight for balance discrepancies between bureaus
+- Amber row highlight for accounts missing from one or more bureaus
+- Shows "NOT ON [BUREAU]" / "BALANCE DISCREPANCY" / "X ONLY" flags per row
+
+### Data Broker Targeting — PENDING
+- Amber notice panel added to Accounts page as placeholder
+- User to provide additional context and prompt before building
+- Targets: LexisNexis, Acxiom, CoreLogic, Innovis, ChexSystems
+- Legal basis: FCRA § 1681b permissible purpose challenge, state privacy opt-out rights
+
+---
+
 *GLOBAL BUILD PROTOCOLS — MASTER PARALEGAL SESSION — APRIL 7, 2026*
 
 *Hand this document to any new chat session. It contains everything needed to resume this project without losing context.*
