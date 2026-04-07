@@ -4,6 +4,7 @@ import accountsRouter from "./accounts.js";
 import creditReportRouter from "./credit-report.js";
 import questionnaireRouter from "./questionnaire.js";
 import documentsRouter from "./documents.js";
+import adminRouter from "./admin.js";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(accountsRouter);
 router.use(creditReportRouter);
 router.use(questionnaireRouter);
 router.use(documentsRouter);
+router.use(adminRouter);
 
 export default router;

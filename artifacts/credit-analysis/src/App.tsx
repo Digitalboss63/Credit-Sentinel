@@ -5,7 +5,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Layout } from "@/components/layout";
 
-// Pages
 import Dashboard from "@/pages/dashboard";
 import UploadReport from "@/pages/upload";
 import AccountsList from "@/pages/accounts/index";
@@ -13,21 +12,35 @@ import AccountDetail from "@/pages/accounts/[id]";
 import Questionnaire from "@/pages/questionnaire/[id]";
 import DocumentsList from "@/pages/documents/index";
 
+import AdminLogin from "@/pages/admin/login";
+import AdminDashboard from "@/pages/admin/index";
+import AdminSubscriptions from "@/pages/admin/subscriptions";
+import AdminActivity from "@/pages/admin/activity";
+
 const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/upload" component={UploadReport} />
-        <Route path="/accounts" component={AccountsList} />
-        <Route path="/accounts/:id" component={AccountDetail} />
-        <Route path="/questionnaire/:id" component={Questionnaire} />
-        <Route path="/documents" component={DocumentsList} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      <Route path="/admin/login" component={AdminLogin} />
+      <Route path="/admin/subscriptions" component={AdminSubscriptions} />
+      <Route path="/admin/activity" component={AdminActivity} />
+      <Route path="/admin" component={AdminDashboard} />
+
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/upload" component={UploadReport} />
+            <Route path="/accounts" component={AccountsList} />
+            <Route path="/accounts/:id" component={AccountDetail} />
+            <Route path="/questionnaire/:id" component={Questionnaire} />
+            <Route path="/documents" component={DocumentsList} />
+            <Route component={NotFound} />
+          </Switch>
+        </Layout>
+      </Route>
+    </Switch>
   );
 }
 
