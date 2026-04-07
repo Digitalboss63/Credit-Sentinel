@@ -1,9 +1,69 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
 import { db, accountsTable, violationsTable, processStepsTable } from "@workspace/db";
 import { AnalyzeCreditReportBody } from "@workspace/api-zod";
 import { analyzeCreditReport } from "../lib/ai-analysis.js";
 import { generateProcessSteps } from "../lib/process-steps-engine.js";
+
+// ─── mammoth (CJS) ──────────────────────────────────────────────────────────
+// createRequire from this module's path guarantees module.exports is returned
+// directly, bypassing any ESM/CJS interop issues from dynamic import().
+const _selfReq = createRequire(import.meta.url);
+const mammothLib = _selfReq("mammoth") as {
+  extractRawText: (opts: { buffer: Buffer }) => Promise<{ value: string }>;
+};
+
+// ─── pdfjs-dist resolution ──────────────────────────────────────────────────
+// The built bundle runs from dist/ which has no node_modules of its own.
+// pdf-parse IS a direct dependency of api-server (resolvable from pkgRoot).
+// pdfjs-dist IS a dependency of pdf-parse (resolvable from pdf-parse's dir).
+// We chain these to get pdfjs-dist's absolute legacy build path, then import
+// via pathToFileURL so Node's ESM loader uses the absolute filesystem path
+// rather than bare specifier resolution (which fails from dist/).
+let _getDocument: ((opts: { data: Uint8Array; useSystemFonts?: boolean }) => { promise: Promise<any> }) | null = null;
+
+async function getPdfjsGetDocument() {
+  if (_getDocument) return _getDocument;
+
+  // Go up one level from dist/index.mjs to reach the package root (artifacts/api-server/)
+  const distDir = path.dirname(fileURLToPath(import.meta.url));
+  const pkgRoot = path.resolve(distDir, "..");
+  const pkgReq = createRequire(path.join(pkgRoot, "package.json"));
+
+  // Resolve pdf-parse's CJS main — walks pkgRoot/node_modules → pnpm store
+  const pdfParseMain = pkgReq.resolve("pdf-parse");
+  const pdfParseDir = path.dirname(pdfParseMain);
+
+  // Resolve pdfjs-dist by walking up from pdf-parse's CJS dir → pdf-parse/node_modules
+  const ppReq = createRequire(path.join(pdfParseDir, "package.json"));
+  const pdfjsMain = ppReq.resolve("pdfjs-dist");
+  const pdfjsRoot = path.resolve(pdfjsMain, "../../");
+
+  // Import the Node-compatible legacy build using its absolute file URL
+  const legacyPath = path.join(pdfjsRoot, "legacy", "build", "pdf.mjs");
+  const mod: any = await import(pathToFileURL(legacyPath).href);
+  _getDocument = mod.getDocument;
+  return _getDocument!;
+}
+
+// ─── PDF text extraction ────────────────────────────────────────────────────
+async function extractPdfText(buffer: Buffer): Promise<string> {
+  const getDocument = await getPdfjsGetDocument();
+  const uint8 = new Uint8Array(buffer);
+  const loadingTask = getDocument({ data: uint8, useSystemFonts: true });
+  const pdf = await loadingTask.promise;
+  let text = "";
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map((item: any) => item.str ?? "").join(" ") + "\n";
+  }
+  await pdf.destroy();
+  return text.trim();
+}
 
 const router: IRouter = Router();
 
@@ -37,17 +97,14 @@ async function extractTextFromFile(buffer: Buffer, mimetype: string, originalnam
   const ext = originalname.split(".").pop()?.toLowerCase() ?? "";
 
   if (mimetype === "application/pdf" || ext === "pdf") {
-    const pdfParse = (await import("pdf-parse")).default;
-    const result = await pdfParse(buffer);
-    return result.text;
+    return await extractPdfText(buffer);
   }
 
   if (
     mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
     ext === "docx"
   ) {
-    const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ buffer });
+    const result = await mammothLib.extractRawText({ buffer });
     return result.value;
   }
 
