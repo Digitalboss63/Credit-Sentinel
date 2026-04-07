@@ -6,7 +6,7 @@ import { Button } from "./ui/button";
 const links = [
   { label: "Features", href: "/home#features" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Sign In", href: "/" },
+  { label: "Sign In", href: "/sign-in" },
 ];
 
 export function PublicNav() {
@@ -37,7 +37,7 @@ export function PublicNav() {
               {l.label}
             </Link>
           ))}
-          <Link href="/">
+          <Link href="/sign-up">
             <Button size="sm" className="ml-3 bg-[#C00000] hover:bg-[#a00000] text-white border-0">
               Get Started
             </Button>
@@ -65,7 +65,7 @@ export function PublicNav() {
               {l.label}
             </Link>
           ))}
-          <Link href="/" onClick={() => setOpen(false)}>
+          <Link href="/sign-up" onClick={() => setOpen(false)}>
             <Button size="sm" className="w-full mt-2 bg-[#C00000] hover:bg-[#a00000] text-white border-0">
               Get Started Free
             </Button>

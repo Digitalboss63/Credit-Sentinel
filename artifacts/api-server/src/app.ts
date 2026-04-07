@@ -4,6 +4,8 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { rateLimit } from "express-rate-limit";
+import { clerkMiddleware } from "@clerk/express";
+import { CLERK_PROXY_PATH, clerkProxyMiddleware } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -12,6 +14,9 @@ const app: Express = express();
 // ─── Trust proxy (Replit runs behind a reverse proxy) ──────────────────────
 // Required for accurate req.ip, rate limiting per real IP, and secure cookies.
 app.set("trust proxy", 1);
+
+// ─── Clerk proxy (must be before body parsers — streams raw bytes) ──────────
+app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 
 // ─── Security headers via helmet ───────────────────────────────────────────
 app.use(
@@ -93,6 +98,9 @@ app.use(
     },
   })
 );
+
+// ─── Clerk auth middleware ───────────────────────────────────────────────────
+app.use(clerkMiddleware());
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
 app.use("/api", router);

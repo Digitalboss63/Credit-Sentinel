@@ -66,7 +66,7 @@ export default function HomePage() {
             Upload a credit report. Credit Sentinel identifies every legal violation, generates a 12-phase dispute strategy per creditor, and produces court-ready documents — automatically.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link href="/">
+            <Link href="/sign-up">
               <Button size="lg" className="bg-[#C00000] hover:bg-[#a00000] text-white border-0 px-8 h-12 text-base font-semibold">
                 Start Free
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -155,7 +155,7 @@ export default function HomePage() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
-            <Link href="/">
+            <Link href="/sign-up">
               <Button size="lg" variant="outline" className="border-[#1F3864]/30 text-[#1F3864] hover:bg-[#1F3864]/5 px-8 h-12 text-base">
                 Try for Free
               </Button>
@@ -173,7 +173,7 @@ export default function HomePage() {
           </div>
           <div className="flex gap-6">
             <Link href="/pricing" className="hover:text-white/80 transition-colors">Pricing</Link>
-            <Link href="/" className="hover:text-white/80 transition-colors">Sign In</Link>
+            <Link href="/sign-in" className="hover:text-white/80 transition-colors">Sign In</Link>
           </div>
           <p className="text-xs">Without Prejudice — UCC 1-308 &nbsp;|&nbsp; For licensed attorneys and paralegals only.</p>
         </div>

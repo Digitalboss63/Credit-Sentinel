@@ -3,6 +3,10 @@
 **Last Updated:** April 7, 2026
 **App:** Credit Sentinel — Full-stack legal operations platform
 **Users:** Attorneys, Paralegals, Credit Recovery Agents
+**Auth:** Clerk (provisioned — CLERK_SECRET_KEY, CLERK_PUBLISHABLE_KEY, VITE_CLERK_PUBLISHABLE_KEY set)
+- `/home` and `/pricing` are public; all app routes require Clerk sign-in
+- Sign-in: Google OAuth + email; sign-out button in sidebar footer with user name/email
+- Admin routes use separate JWT auth (independent of Clerk)
 
 ---
 
