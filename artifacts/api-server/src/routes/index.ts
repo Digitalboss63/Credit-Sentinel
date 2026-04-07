@@ -1,8 +1,16 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
+import healthRouter from "./health.js";
+import accountsRouter from "./accounts.js";
+import creditReportRouter from "./credit-report.js";
+import questionnaireRouter from "./questionnaire.js";
+import documentsRouter from "./documents.js";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(accountsRouter);
+router.use(creditReportRouter);
+router.use(questionnaireRouter);
+router.use(documentsRouter);
 
 export default router;

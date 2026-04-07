@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Claytara Credit Analysis API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: accounts
+    description: Account management
+  - name: credit-report
+    description: Credit report analysis
+  - name: questionnaire
+    description: Dispute questionnaire
+  - name: documents
+    description: Document generation
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,318 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: List all accounts
+      responses:
+        "200":
+          description: List of accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+    post:
+      operationId: createAccount
+      tags: [accounts]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccountBody"
+      responses:
+        "201":
+          description: Created account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /accounts/summary:
+    get:
+      operationId: getAccountsSummary
+      tags: [accounts]
+      summary: Dashboard summary of all accounts
+      responses:
+        "200":
+          description: Summary statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountsSummary"
+
+  /accounts/{id}:
+    get:
+      operationId: getAccount
+      tags: [accounts]
+      summary: Get account by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateAccount
+      tags: [accounts]
+      summary: Update an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAccountBody"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAccount
+      tags: [accounts]
+      summary: Delete an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /accounts/{id}/violations:
+    get:
+      operationId: getAccountViolations
+      tags: [accounts]
+      summary: Get violations for an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of violations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Violation"
+
+  /accounts/{id}/process-steps:
+    get:
+      operationId: getAccountProcessSteps
+      tags: [accounts]
+      summary: Get dispute process steps for an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of process steps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessStep"
+
+  /accounts/{id}/process-steps/{stepId}/complete:
+    patch:
+      operationId: completeProcessStep
+      tags: [accounts]
+      summary: Mark a process step as complete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: stepId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessStep"
+
+  /credit-report/analyze:
+    post:
+      operationId: analyzeCreditReport
+      tags: [credit-report]
+      summary: Analyze a credit report text and extract accounts/violations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCreditReportBody"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditReportAnalysis"
+
+  /questionnaire/{accountId}:
+    get:
+      operationId: getQuestionnaire
+      tags: [questionnaire]
+      summary: Get questionnaire questions for an account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Questionnaire
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Questionnaire"
+    post:
+      operationId: submitQuestionnaire
+      tags: [questionnaire]
+      summary: Submit questionnaire answers
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuestionnaireBody"
+      responses:
+        "200":
+          description: Saved answers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Questionnaire"
+
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List all generated documents
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /documents/generate:
+    post:
+      operationId: generateDocument
+      tags: [documents]
+      summary: Generate a legal document for an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateDocumentBody"
+      responses:
+        "201":
+          description: Generated document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get a document by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +353,403 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+        creditorName:
+          type: string
+        accountNumber:
+          type: string
+        balance:
+          type: ["number", "null"]
+        debtType:
+          type: string
+        secured:
+          type: boolean
+        currentHolder:
+          type: string
+        arbitrationClause:
+          type: boolean
+        solStatus:
+          type: string
+        solExpiry:
+          type: ["string", "null"]
+        sevenYearDelete:
+          type: ["string", "null"]
+        bureaus:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        tilaViolation:
+          type: boolean
+        fcraViolation:
+          type: boolean
+        fdcpaViolation:
+          type: boolean
+        mlaNotes:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - creditorName
+        - accountNumber
+        - debtType
+        - secured
+        - currentHolder
+        - arbitrationClause
+        - solStatus
+        - bureaus
+        - priority
+        - status
+        - tilaViolation
+        - fcraViolation
+        - fdcpaViolation
+        - createdAt
+        - updatedAt
+
+    CreateAccountBody:
+      type: object
+      properties:
+        creditorName:
+          type: string
+        accountNumber:
+          type: string
+        balance:
+          type: ["number", "null"]
+        debtType:
+          type: string
+        secured:
+          type: boolean
+        currentHolder:
+          type: string
+        arbitrationClause:
+          type: boolean
+        solStatus:
+          type: string
+        solExpiry:
+          type: ["string", "null"]
+        sevenYearDelete:
+          type: ["string", "null"]
+        bureaus:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        tilaViolation:
+          type: boolean
+        fcraViolation:
+          type: boolean
+        fdcpaViolation:
+          type: boolean
+        mlaNotes:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - creditorName
+        - accountNumber
+        - debtType
+        - secured
+        - currentHolder
+        - arbitrationClause
+        - solStatus
+        - bureaus
+        - priority
+        - status
+        - tilaViolation
+        - fcraViolation
+        - fdcpaViolation
+
+    UpdateAccountBody:
+      type: object
+      properties:
+        creditorName:
+          type: string
+        accountNumber:
+          type: string
+        balance:
+          type: ["number", "null"]
+        debtType:
+          type: string
+        secured:
+          type: boolean
+        currentHolder:
+          type: string
+        arbitrationClause:
+          type: boolean
+        solStatus:
+          type: string
+        solExpiry:
+          type: ["string", "null"]
+        sevenYearDelete:
+          type: ["string", "null"]
+        bureaus:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        tilaViolation:
+          type: boolean
+        fcraViolation:
+          type: boolean
+        fdcpaViolation:
+          type: boolean
+        mlaNotes:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    AccountsSummary:
+      type: object
+      properties:
+        totalAccounts:
+          type: integer
+        totalBalance:
+          type: number
+        immediateCount:
+          type: integer
+        urgentCount:
+          type: integer
+        highCount:
+          type: integer
+        protectCount:
+          type: integer
+        solExpiredCount:
+          type: integer
+        arbitrationCount:
+          type: integer
+        tilaViolationCount:
+          type: integer
+        fcraViolationCount:
+          type: integer
+        fdcpaViolationCount:
+          type: integer
+      required:
+        - totalAccounts
+        - totalBalance
+        - immediateCount
+        - urgentCount
+        - highCount
+        - protectCount
+        - solExpiredCount
+        - arbitrationCount
+        - tilaViolationCount
+        - fcraViolationCount
+        - fdcpaViolationCount
+
+    Violation:
+      type: object
+      properties:
+        id:
+          type: integer
+        accountId:
+          type: integer
+        statute:
+          type: string
+        violationType:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+        actionRequired:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - accountId
+        - statute
+        - violationType
+        - description
+        - severity
+        - actionRequired
+        - createdAt
+
+    ProcessStep:
+      type: object
+      properties:
+        id:
+          type: integer
+        accountId:
+          type: integer
+        phaseNumber:
+          type: integer
+        phaseName:
+          type: string
+        stepNumber:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        legalAuthority:
+          type: string
+        deadline:
+          type: ["string", "null"]
+        completed:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - accountId
+        - phaseNumber
+        - phaseName
+        - stepNumber
+        - title
+        - description
+        - legalAuthority
+        - completed
+        - createdAt
+
+    AnalyzeCreditReportBody:
+      type: object
+      properties:
+        reportText:
+          type: string
+        clientName:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+      required:
+        - reportText
+
+    CreditReportAnalysis:
+      type: object
+      properties:
+        clientName:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        accountsFound:
+          type: integer
+        accountsCreated:
+          type: integer
+        summary:
+          type: string
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+      required:
+        - accountsFound
+        - accountsCreated
+        - summary
+        - accounts
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: string
+        questionText:
+          type: string
+        questionType:
+          type: string
+        options:
+          type: ["string", "null"]
+        required:
+          type: boolean
+        answer:
+          type: ["string", "null"]
+      required:
+        - id
+        - questionText
+        - questionType
+        - required
+
+    Questionnaire:
+      type: object
+      properties:
+        accountId:
+          type: integer
+        creditorName:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        completedAt:
+          type: ["string", "null"]
+      required:
+        - accountId
+        - creditorName
+        - questions
+
+    SubmitQuestionnaireBody:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: string
+              answer:
+                type: string
+            required:
+              - questionId
+              - answer
+      required:
+        - answers
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: integer
+        accountId:
+          type: ["integer", "null"]
+        documentType:
+          type: string
+        documentName:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - documentType
+        - documentName
+        - content
+        - status
+        - createdAt
+
+    GenerateDocumentBody:
+      type: object
+      properties:
+        accountId:
+          type: integer
+        documentType:
+          type: string
+        additionalContext:
+          type: ["string", "null"]
+      required:
+        - accountId
+        - documentType
