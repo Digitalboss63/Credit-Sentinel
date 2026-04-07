@@ -65,6 +65,12 @@ export default function UploadReport() {
     if (!droppedFile) return;
     setUploading(true);
     setResult(null);
+
+    // Large credit report PDFs can take 60-120 seconds for AI analysis.
+    // Use a 5-minute timeout so the proxy doesn't cut the connection early.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+
     try {
       const fd = new FormData();
       fd.append("file", droppedFile);
@@ -73,7 +79,11 @@ export default function UploadReport() {
       if (clientName) fd.append("clientName", clientName);
       if (state) fd.append("state", state);
 
-      const res = await fetch(`${API_BASE}/credit-report/upload`, { method: "POST", body: fd });
+      const res = await fetch(`${API_BASE}/credit-report/upload`, {
+        method: "POST",
+        body: fd,
+        signal: controller.signal,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
       setResult(data);
@@ -82,8 +92,12 @@ export default function UploadReport() {
         description: `Found ${data.accountsFound} accounts and created ${data.accountsCreated} records.`,
       });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Upload Failed", description: err.message });
+      const msg = err.name === "AbortError"
+        ? "Analysis timed out after 5 minutes. Check the Accounts page — records may still have been created."
+        : err.message;
+      toast({ variant: "destructive", title: "Upload Failed", description: msg });
     } finally {
+      clearTimeout(timeoutId);
       setUploading(false);
     }
   }
@@ -180,7 +194,7 @@ export default function UploadReport() {
                       <>
                         <UploadCloud className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
                         <p className="font-medium text-sm">Drop your file here or click to browse</p>
-                        <p className="text-xs text-muted-foreground mt-1">PDF, DOCX, or TXT — up to 50 MB</p>
+                        <p className="text-xs text-muted-foreground mt-1">PDF, DOCX, or TXT — up to 20 MB</p>
                       </>
                     )}
                   </div>
