@@ -13,10 +13,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight } from "lucide-react";
+import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight, Lock, CheckCheck, ChevronDown, ChevronUp, Info } from "lucide-react";
 import { useState } from "react";
 
 export default function AccountDetail() {
@@ -26,6 +26,8 @@ export default function AccountDetail() {
   const { toast } = useToast();
   const [docType, setDocType] = useState<string>("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [markingId, setMarkingId] = useState<number | null>(null);
 
   const { data: account, isLoading: isLoadingAccount } = useGetAccount(accountId);
   const { data: violations, isLoading: isLoadingViolations } = useGetAccountViolations(accountId);
@@ -35,13 +37,16 @@ export default function AccountDetail() {
   const generateDoc = useGenerateDocument();
 
   const handleCompleteStep = (stepId: number) => {
+    setMarkingId(stepId);
     completeStep.mutate({ id: accountId, stepId }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetAccountProcessStepsQueryKey(accountId) });
-        toast({ title: "Step marked complete" });
+        toast({ title: "Step complete", description: "Move on to the next step below." });
+        setMarkingId(null);
       },
       onError: (err) => {
         toast({ variant: "destructive", title: "Error", description: err.error || "Failed to complete step" });
+        setMarkingId(null);
       }
     });
   };
@@ -64,6 +69,13 @@ export default function AccountDetail() {
 
   if (isLoadingAccount) return <div className="space-y-4"><Skeleton className="h-10 w-1/4" /><Skeleton className="h-64 w-full" /></div>;
   if (!account) return <div>Account not found</div>;
+
+  const allSteps = steps || [];
+  const completedSteps = allSteps.filter(s => s.completed);
+  const pendingSteps = allSteps.filter(s => !s.completed);
+  const currentStep = pendingSteps[0] ?? null;
+  const upcomingSteps = pendingSteps.slice(1);
+  const progressPct = allSteps.length ? Math.round((completedSteps.length / allSteps.length) * 100) : 0;
 
   const groupedSteps = steps?.reduce((acc, step) => {
     if (!acc[step.phaseName]) acc[step.phaseName] = [];
@@ -188,51 +200,142 @@ export default function AccountDetail() {
         <div className="md:col-span-2">
           <Card className="h-full">
             <CardHeader className="border-b">
-              <CardTitle>Dispute Process Strategy</CardTitle>
-              <CardDescription>Executing structured administrative and legal processes.</CardDescription>
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle>Dispute Process Strategy</CardTitle>
+                  <CardDescription className="mt-1">Work through each step in order. Click "Mark as Done" when you have completed a step — the next step will then become active.</CardDescription>
+                </div>
+                {allSteps.length > 0 && (
+                  <div className="text-right shrink-0 ml-4">
+                    <p className="text-sm font-semibold text-primary">{completedSteps.length} / {allSteps.length} done</p>
+                    <p className="text-xs text-muted-foreground">{progressPct}% complete</p>
+                  </div>
+                )}
+              </div>
+              {allSteps.length > 0 && (
+                <Progress value={progressPct} className="mt-3 h-2" />
+              )}
             </CardHeader>
+
             <CardContent className="pt-6">
               {isLoadingSteps ? (
                 <div className="space-y-4"><Skeleton className="h-20 w-full"/><Skeleton className="h-20 w-full"/></div>
-              ) : !steps?.length ? (
+              ) : !allSteps.length ? (
                 <div className="text-center py-8 text-muted-foreground">No process steps generated.</div>
               ) : (
-                <div className="space-y-8">
-                  {Object.entries(groupedSteps || {}).map(([phase, phaseSteps]) => (
-                    <div key={phase} className="space-y-4">
-                      <h3 className="font-bold text-lg text-primary flex items-center gap-2">
-                        <span className="bg-primary/10 text-primary px-2 py-1 rounded text-sm">Phase</span>
-                        {phase}
-                      </h3>
-                      <div className="space-y-3 pl-2 border-l-2 border-primary/20">
-                        {phaseSteps.map(step => (
-                          <div key={step.id} className={`p-4 rounded-lg border relative overflow-hidden transition-all ${step.completed ? 'bg-success/30 border-green-200' : 'bg-card hover:border-primary/40 shadow-sm'}`}>
-                            {step.completed && <div className="absolute top-0 right-0 w-2 h-full bg-green-500" />}
-                            <div className="flex gap-4">
-                              <div className="flex-shrink-0 mt-1">
-                                <Checkbox 
-                                  checked={step.completed} 
-                                  onCheckedChange={() => handleCompleteStep(step.id)}
-                                  disabled={step.completed || completeStep.isPending}
-                                  data-testid={`checkbox-step-${step.id}`}
-                                  className="h-5 w-5 border-primary data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
-                                />
-                              </div>
-                              <div className="flex-1 space-y-1">
-                                <h4 className={`font-semibold ${step.completed ? 'text-green-800' : 'text-foreground'}`}>
-                                  {step.stepNumber}. {step.title}
+                <div className="space-y-6">
+
+                  {/* ── ALL DONE STATE ── */}
+                  {progressPct === 100 && (
+                    <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
+                      <CheckCheck className="h-12 w-12 text-green-600" />
+                      <p className="text-lg font-bold text-green-800">All Steps Complete</p>
+                      <p className="text-sm text-muted-foreground max-w-sm">All dispute process steps for this account have been executed. Generate your final documents using the button above.</p>
+                    </div>
+                  )}
+
+                  {/* ── HOW THIS WORKS BANNER ── */}
+                  {progressPct < 100 && (
+                    <div className="flex items-start gap-3 bg-primary/5 border border-primary/15 rounded-lg p-3 text-sm text-primary/80">
+                      <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+                      <span>Steps must be completed <strong>in order</strong>. Only your current step is active. When you finish it, click <strong>Mark as Done</strong> and the next step unlocks automatically.</span>
+                    </div>
+                  )}
+
+                  {/* ── CURRENT ACTIVE STEP ── */}
+                  {currentStep && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold uppercase tracking-widest text-primary/60">Current Step — Do This Now</p>
+                      <div className="rounded-xl border-2 border-primary bg-primary/5 p-5 shadow-md relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1.5 h-full bg-primary rounded-l-xl" />
+                        <div className="pl-3 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-mono text-primary/60 mb-1">{currentStep.phaseName}</p>
+                              <h4 className="font-bold text-foreground text-base leading-snug">
+                                Step {currentStep.stepNumber}. {currentStep.title}
+                              </h4>
+                            </div>
+                            <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">Active</Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{currentStep.description}</p>
+                          <div className="text-xs font-mono text-primary/70 bg-white border border-primary/10 inline-block px-2 py-1 rounded">
+                            Authority: {currentStep.legalAuthority}
+                          </div>
+                          <div className="pt-1">
+                            <Button
+                              size="sm"
+                              onClick={() => handleCompleteStep(currentStep.id)}
+                              disabled={markingId === currentStep.id}
+                              data-testid={`checkbox-step-${currentStep.id}`}
+                              className="bg-green-600 hover:bg-green-700 text-white"
+                            >
+                              {markingId === currentStep.id
+                                ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+                                : <><CheckCircle2 className="mr-2 h-3 w-3" />Mark as Done</>
+                              }
+                            </Button>
+                            <p className="text-xs text-muted-foreground mt-2">Only click once you have fully completed this step.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── UPCOMING STEPS ── */}
+                  {upcomingSteps.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/60">Upcoming Steps — Locked Until Prior Step is Done</p>
+                      <div className="space-y-2">
+                        {upcomingSteps.map((step, idx) => (
+                          <div key={step.id} className={`rounded-lg border p-4 bg-muted/30 ${idx === 0 ? 'opacity-70' : 'opacity-40'}`}>
+                            <div className="flex items-start gap-3">
+                              <Lock className="h-4 w-4 text-muted-foreground/50 mt-0.5 shrink-0" />
+                              <div className="space-y-1">
+                                <p className="text-xs font-mono text-muted-foreground/60">{step.phaseName}</p>
+                                <h4 className="font-semibold text-muted-foreground text-sm">
+                                  Step {step.stepNumber}. {step.title}
                                 </h4>
-                                <p className="text-sm text-muted-foreground">{step.description}</p>
-                                <div className="text-xs font-mono text-primary/70 bg-primary/5 inline-block px-2 py-1 rounded mt-2">
-                                  Authority: {step.legalAuthority}
-                                </div>
+                                {idx === 0 && (
+                                  <p className="text-xs text-muted-foreground">{step.description}</p>
+                                )}
                               </div>
                             </div>
                           </div>
                         ))}
                       </div>
                     </div>
-                  ))}
+                  )}
+
+                  {/* ── COMPLETED STEPS (COLLAPSIBLE) ── */}
+                  {completedSteps.length > 0 && (
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => setShowCompleted(v => !v)}
+                        className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-green-700/70 hover:text-green-700 transition-colors"
+                      >
+                        <CheckCheck className="h-3.5 w-3.5" />
+                        {completedSteps.length} Completed Step{completedSteps.length !== 1 ? 's' : ''}
+                        {showCompleted ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </button>
+                      {showCompleted && (
+                        <div className="space-y-2">
+                          {completedSteps.map(step => (
+                            <div key={step.id} className="rounded-lg border border-green-200 bg-green-50 p-4 flex items-start gap-3 opacity-80">
+                              <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
+                              <div>
+                                <h4 className="font-semibold text-green-800 text-sm line-through decoration-green-400">
+                                  Step {step.stepNumber}. {step.title}
+                                </h4>
+                                <p className="text-xs text-green-700/70 mt-0.5">{step.phaseName}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                 </div>
               )}
             </CardContent>
