@@ -1,151 +1,331 @@
-# Credit Sentinel — Project Documentation
+# Credit Sentinel — Master Project Memory
 
-## Overview
-Credit Sentinel is a professional full-stack legal operations platform for licensed attorneys and paralegals specializing in credit dispute, debt discharge, and recovery processes. It ingests credit reports via AI (GPT-based analysis), identifies per-creditor legal violations (FCRA, FDCPA, TILA, UCC, MLA), generates 11-phase dispute process steps, serves dynamic questionnaires, and produces ready-to-send legal documents.
+**Last Updated:** April 7, 2026
+**App:** Credit Sentinel — Full-stack legal operations platform
+**Users:** Attorneys, Paralegals, Credit Recovery Agents
+
+---
+
+## ACTIVE CASE CONTEXT — Lamont Houser Junior
+
+| Field | Value |
+|---|---|
+| Full Legal Name | LAMONT HOUSER JUNIOR |
+| Address | 492 Camelot Pkwy Unit 2, Jonesboro, GA 30236 |
+| DOB | 04/26/1961 |
+| SSN (partial) | XXX-XX-3444 |
+| State | Georgia — SOL for written contracts: 6 years (O.C.G.A. § 9-3-24) |
+| Role | Lead Attorney / Credit Recovery Agent — PRO-PROCESS stance |
+
+### Documents Built (Volumes I–IV)
+| Volume | File | Contents |
+|---|---|---|
+| Volume I | Master_Paralegal_Brief_Vol1.docx | Discharge process, UCC, admin process, Notary COD, Schauf CPA banking report, free resources |
+| Volume II | TitleMax_Discharge_Process_Vol2.docx | TitleMax/TMX Finance specific — CFPB violations, arbitration, promissory note to trustee |
+| Volume III | Universal_Discharge_Process_Vol3.docx | Universal process — all debt types, 19-step plan, templates |
+| Volume IV | Lamont_CrossBureau_MasterPlan_Vol4.docx | Equifax + Experian cross-bureau analysis, 8 discrepancies, master action table |
+| Volume V | Lamont_TransUnion_FinalPlan_Vol5.docx | **PENDING** — TransUnion not yet uploaded. Next priority. |
+
+### Personal Action Plan — Account Summary
+
+| Account | Bureau(s) | Balance | SOL | Priority | Status |
+|---|---|---|---|---|---|
+| Midland Credit *1358 | EFX+EXP | $581 | EXPIRED Mar 2026 | IMMEDIATE | FDCPA validation — SEND THIS WEEK |
+| Midland Credit *4408 | EFX+EXP | $573 | Active to Jun 2028 | IMMEDIATE | FDCPA validation — SEND THIS WEEK |
+| Diversified Adj *4216 | EFX+EXP | $51 | Active | IMMEDIATE | T-Mobile debt. FDCPA validation. Likely delete. |
+| I.C. System Inc | EXP ONLY | $147 | Active | IMMEDIATE | Unknown creditor. Experian only. FDCPA validation NOW. |
+| Albert Corporation | EXP ONLY | N/A | N/A | HIGH | 67 daily inquiries. Permissible purpose demand. Potential $67K FCRA claim. |
+| Mariner Finance *3717 | EFX+EXP | $4,703 | EXPIRED Sept 2025 | URGENT | Balance growing after charge-off. FCRA dispute BOTH bureaus. |
+| Credit Acceptance *6306 | EFX+EXP | $5,211+ | EXPIRED Mar 2026 | URGENT | Balance growing after voluntary surrender. FCRA dispute BOTH bureaus. |
+| Capital One *9232 | EFX+EXP | $404 | Active to 2031 | HIGH | Charge-off. Arbitration clause. Admin process. |
+| Credit One *1860 | EFX+EXP | $652 | Active to 2031 | HIGH | Charge-off. Arbitration clause. Admin process. |
+| Avant/WebBank *4485 | EFX+EXP | $500 | Active to 2031 | HIGH | 90+ days late. Invoke arbitration NOW. |
+| TitleMax/TMX Finance | TU EXPECTED | Unknown | Active | HIGH | Confirmed via Experian inquiries. Volume II applies. |
+| Chime/Stride *5722 | EFX+EXP | $463 | N/A | PROTECT | Current. DO NOT DISTURB. |
+| Current *96D7 | EFX+EXP | $0 | N/A | PROTECT | Current. Zero balance. DO NOT DISTURB. |
+| Kikoff *LQKV | EFX+EXP | $420 | N/A | PROTECT | Current. Good ratio. DO NOT DISTURB. |
+
+### Next Steps
+1. Upload TransUnion credit report → produce Volume V (Final Three-Bureau Master Plan)
+2. Cross-reference every TransUnion account against Equifax and Experian
+3. Locate TitleMax tradeline on TransUnion — apply Volume II discharge process
+4. After TransUnion: ARBITRATION NAVIGATION using USC codes (attorney has USC context to provide)
+
+---
 
 ## Architecture
 
 ### Monorepo Structure (pnpm workspaces)
 ```
-/
+/workspace
 ├── artifacts/
-│   ├── api-server/          # Express.js API backend (port 8080)
-│   └── credit-analysis/     # React + Vite frontend (previewPath: "/")
+│   ├── api-server/           @workspace/api-server — Express.js API (ESM, esbuild → dist/)
+│   └── credit-analysis/      @workspace/credit-analysis — React + Vite frontend
 ├── lib/
-│   ├── api-client-react/    # Orval-generated React hooks
-│   ├── api-spec/            # OpenAPI spec (openapi.yaml) + orval config
-│   ├── api-zod/             # Orval-generated Zod schemas
-│   ├── db/                  # Drizzle ORM schema + PostgreSQL migrations
-│   └── integrations-openai-ai-server/  # OpenAI AI integration
+│   ├── db/                   Drizzle ORM schema + PostgreSQL
+│   ├── api-zod/              Shared Zod schemas
+│   └── api-client-react/     Orval-generated React Query hooks
+└── handoff/                  Project documentation (README, ARCHITECTURE, BUILD_DEBUGGING, etc.)
 ```
 
 ### Tech Stack
-- **Frontend**: React + Vite, shadcn/ui, TanStack Query, wouter routing, Tailwind CSS
-- **Backend**: Express.js (v5), TypeScript ESM, pino logging, Drizzle ORM
-- **Database**: PostgreSQL (Drizzle Kit push migrations)
-- **AI**: OpenAI GPT via `@workspace/integrations-openai-ai-server` (model: gpt-5.2)
-- **API**: OpenAPI 3.1, code-generated hooks (Orval), Zod validation
+- **Frontend:** React + Vite, shadcn/ui, TanStack Query, wouter routing, Tailwind CSS
+- **Backend:** Express.js v5, TypeScript ESM, Drizzle ORM, pino logging
+- **Database:** PostgreSQL (Replit managed — DATABASE_URL)
+- **AI:** OpenAI GPT-4o (OPENAI_API_KEY)
+- **Documents:** `docx` npm package — DOCX generation with strict rules (see below)
 
-## Database Schema
+### Database Tables (7)
+| Table | Purpose |
+|---|---|
+| accounts | Credit tradelines extracted from reports |
+| violations | Per-account legal violations (FCRA/FDCPA/TILA/UCC/MLA) |
+| process_steps | 13-step sequential dispute workflow per account |
+| questionnaire_answers | Account-specific fact-finding answers |
+| documents | Generated legal documents (metadata + content) |
+| subscriptions | Admin client subscription management |
+| usage_logs | Admin audit trail |
 
-### Tables
-1. **accounts** — Master credit account/tradeline registry
-   - Fields: id, creditorName, accountNumber, balance (numeric), debtType, secured, currentHolder, arbitrationClause, solStatus, solExpiry, sevenYearDelete, bureaus, priority, status, tilaViolation, fcraViolation, fdcpaViolation, mlaNotes, notes, createdAt, updatedAt
-   
-2. **violations** — Per-account legal violations
-   - Fields: id, accountId, statute, violationType, description, severity, actionRequired, createdAt
+### Environment Variables (required)
+| Var | Purpose | Behavior if missing |
+|---|---|---|
+| SESSION_SECRET | Admin JWT signing | Hard-fail at startup |
+| ADMIN_PASSWORD | Admin login | Hard-fail at startup |
+| DATABASE_URL | PostgreSQL | Auto-set by Replit |
+| OPENAI_API_KEY | AI analysis | Silent fail on upload |
+| PORT | Dev server port | Auto-set by Replit per artifact |
 
-3. **process_steps** — 12-phase dispute process steps per account
-   - Fields: id, accountId, phaseNumber, phaseName, stepNumber, title, description, legalAuthority, deadline, completed, completedAt, createdAt
+---
 
-4. **questionnaire_answers** — Account-specific fact-finding answers
-   - Fields: id, accountId, questionId, questionText, answer, createdAt, updatedAt
+## Application Routes
 
-5. **documents** — Generated legal documents
-   - Fields: id, accountId, documentType, documentName, content, status, createdAt
+### Public (no auth, no sidebar)
+| Route | Page |
+|---|---|
+| /home | Public landing page |
+| /pricing | Pricing — Free $0 / Pro $49.99/mo / Enterprise custom |
 
-## Frontend Pages
+### App (sidebar layout)
+| Route | Page |
+|---|---|
+| / | Dashboard — Command Center |
+| /upload | Upload credit report (PDF/DOCX/TXT — max 20MB) |
+| /accounts | Account Registry — all tradelines |
+| /accounts/:id | Account Detail — AI/Manual dispute process |
+| /accounts/:id/report | Printable PDF report (print-only, no sidebar) |
+| /questionnaire/:id | Fact-finding questionnaire |
+| /documents | Generated documents library |
 
-| Route | Page | Description |
-|-------|------|-------------|
-| `/` | Dashboard | Command Center with summary stats, priority accounts |
-| `/upload` | Upload Report | Paste credit report text for AI analysis |
-| `/accounts` | Account Registry | Master table with all tradelines, color-coded priority |
-| `/accounts/:id` | Account Detail | Profile + violations + 12-phase dispute process |
-| `/questionnaire/:id` | Questionnaire | Dynamic fact-finding questions by account type |
-| `/documents` | Document Library | Generated legal documents with view/copy/download |
+### Admin (JWT cookie required)
+| Route | Page |
+|---|---|
+| /admin/login | Admin login (rate limited: 5/15min) |
+| /admin | Admin dashboard — MRR, subscribers |
+| /admin/subscriptions | Subscription CRUD |
+| /admin/activity | Full audit log |
 
-## Backend API Routes
+---
 
-### Accounts
-- `GET /api/accounts` — List all accounts
-- `POST /api/accounts` — Create account (auto-generates process steps)
-- `GET /api/accounts/summary` — Dashboard summary statistics
-- `GET /api/accounts/:id` — Get single account
-- `PATCH /api/accounts/:id` — Update account
-- `DELETE /api/accounts/:id` — Delete account + cascade
-- `GET /api/accounts/:id/violations` — Get violations for account
-- `GET /api/accounts/:id/process-steps` — Get dispute process steps
-- `PATCH /api/accounts/:id/process-steps/:stepId/complete` — Mark step complete
+## DESIGN SYSTEM — Global Build Protocols
 
-### Credit Report
-- `POST /api/credit-report/analyze` — AI analysis of raw credit report text
+### Colors
+| Name | Hex | Usage |
+|---|---|---|
+| Navy Primary | #1F3864 | H1, table headers, sidebar, primary buttons, borders |
+| Slate Secondary | #2E4057 | H2, secondary elements |
+| Accent Red | #C00000 | H3, alerts, violations, IMMEDIATE badges, step numbers |
+| Light Blue Info | #E8F0FE | Info box backgrounds |
+| Light Yellow Alert | #FFF3CD | Warning alert backgrounds |
+| Light Red Critical | #FFECEC | Critical alert backgrounds, Priority 1 cards |
+| Light Green Success | #E8F5E9 | Success/positive alert backgrounds |
+| Light Purple | #F3E5F5 | Priority 4 (low) cards |
+| Row Stripe | #EEF2F7 | Alternating table row backgrounds |
+| Body Text | #222222 | Standard body text |
+| Subtle Text | #444444 | Secondary body text |
+| Muted Text | #777777 | Footer, confidentiality notices |
+| Light Border | #CCCCCC | Standard table cell borders |
 
-### Questionnaire
-- `GET /api/questionnaire/:accountId` — Get questionnaire with saved answers
-- `POST /api/questionnaire/:accountId` — Submit/save questionnaire answers
+### Typography
+| Element | Font | Size | Style | Color |
+|---|---|---|---|---|
+| Cover Title | Arial | 22pt (44 half-pt) | Bold | #1F3864 |
+| Cover Subtitle | Arial | 18pt (36 half-pt) | Bold | #C00000 |
+| H1 Section | Arial | 17pt (34 half-pt) | Bold | #1F3864 |
+| H2 Subsection | Arial | 13pt (26 half-pt) | Bold | #2E4057 |
+| H3 Sub-subsection | Arial | 12pt (24 half-pt) | Bold | #C00000 |
+| Body Text | Arial | 11pt (22 half-pt) | Regular | #222222 |
+| Table Header | Arial | 10pt (19-20 half-pt) | Bold White | White on #1F3864 |
+| Table Cell | Arial | 10pt (19-20 half-pt) | Regular | #222222 |
+| Footer | Arial | 9pt (17-18 half-pt) | Italic | #777777 |
+| Code/Notice | Arial or Courier New | 10pt | Regular | #222222 |
 
-### Documents
-- `GET /api/documents` — List all generated documents
-- `POST /api/documents/generate` — Generate legal document via AI
-- `GET /api/documents/:id` — Get single document
-- `DELETE /api/documents/:id` — Delete document
+### UI Font (web app only)
+- Inter for all UI components
+- Arial for all generated documents (DOCX output)
 
-## AI Service Library Files
+---
 
-### `artifacts/api-server/src/lib/`
-1. **ai-analysis.ts** — Credit report AI extraction via OpenAI
-   - Function: `analyzeCreditReport(reportText, clientName, state)`
-   - Returns structured accounts with violations per FCRA/FDCPA/TILA/UCC analysis
+## DOCX GENERATION — CRITICAL RULES (NEVER VIOLATE)
 
-2. **document-generator.ts** — 9 legal document types via OpenAI
-   - Function: `generateLegalDocument(documentType, account, answers, additionalContext)`
-   - Types: FDCPA Validation Demand, FCRA Bureau Dispute, TILA Rescission Notice, Arbitration Demand, CFPB Complaint, Notice of Dispute, Qualified Written Request, Private Promissory Note, Notice of Dishonor
+These rules are locked in from hard failures during this build:
 
-3. **process-steps-engine.ts** — 12-phase dispute workflow generator
-   - Function: `generateProcessSteps(accountContext)`
-   - Phases: Intelligence, FDCPA, QWR (secured), CFPB, Notice of Dispute, Arbitration (if clause), Promissory Note, Notary Rounds 1-3, FCRA Disputes, IRS Remedy
-
-4. **questionnaire-engine.ts** — Account-type-adaptive questions
-   - Function: `generateQuestionnaire(accountContext)`
-   - Adapts to: title loans, credit cards, secured debts, collections/debt buyers, SOL-expired accounts
-
-## Design System (Global Build Protocols)
-- **Primary Navy**: #1F3864 — sidebar, headers, primary buttons
-- **Slate Secondary**: #2E4057 — secondary elements
-- **Accent Red**: #C00000 — alerts, violations, IMMEDIATE priority badges
-- **Font**: Inter (UI), Arial (documents)
-- **Footer**: "Without Prejudice — UCC 1-308" on dashboard
-
-## Legal Framework
-- **11-12 Phase Dispute Process**: Foundation → FDCPA → QWR → CFPB → Notice of Dispute → Arbitration → Promissory Note → Notary Rounds 1-3 → FCRA → IRS
-- **Key Statutes**: FCRA §1681i/§1681s-2(b)/§1681e(b), FDCPA §1692g, TILA §1635/§1638, UCC 3-104/3-302/3-311/3-505/3-603/1-308, FAA 9 U.S.C. §1, RESPA 12 U.S.C. §2605
-- **Georgia SOL**: 6 years for written contracts (O.C.G.A. § 9-3-24)
-
-## Environment Variables
-- `DATABASE_URL` — PostgreSQL connection string (auto-configured)
-- `SESSION_SECRET` — Session secret (set via secrets)
-- OpenAI integration is via Replit's built-in AI integration proxy
-
-## Development Commands
-```bash
-# Install packages
-pnpm install --no-frozen-lockfile
-
-# Push DB schema migrations
-pnpm --filter @workspace/db run push
-
-# Regenerate API client from OpenAPI spec
-pnpm --filter @workspace/api-spec run codegen
-
-# Start API server
-pnpm --filter @workspace/api-server run dev
-
-# Start frontend
-pnpm --filter @workspace/credit-analysis run dev
+### Page Setup — Always Explicit
+```
+Paper size:   width: 12240, height: 15840  (US Letter in DXA — docx defaults to A4, WRONG)
+Margins:      top: 1440, right: 1440, bottom: 1440, left: 1440  (1 inch all sides)
+Content width: 9360 DXA  (12240 − 1440 − 1440 = 9360)
+All table column widths must sum to 9360 DXA or less.
 ```
 
-## Known Architecture Notes
-- Question types from the questionnaire engine are normalized to uppercase in the route handler (yes_no → YES_NO, select → MULTIPLE_CHOICE)
-- Options arrays are joined with "," separator in the API response
-- The completeProcessStep mutation takes `{ id: accountId, stepId }` as vars
-- The submitQuestionnaire mutation takes `{ accountId, data: { answers } }` as vars
-- Document types use full strings with spaces (e.g., "FDCPA Validation Demand") not underscores
-- Balance field is stored as numeric in PostgreSQL but returned as JS number (parseFloat)
-- Cascade delete: deleting account also deletes violations and process steps
+### Forbidden Patterns — These Cause Silent Crashes or Corrupt Files
+| NEVER DO THIS | DO THIS INSTEAD | Reason |
+|---|---|---|
+| ShadingType.SOLID | ShadingType.CLEAR + fill color | Causes black backgrounds / crash |
+| WidthType.PERCENTAGE | WidthType.DXA with explicit points | Corrupts DOCX file |
+| `\n` inside TextRun | Create separate Paragraph elements | TextRun doesn't parse newlines |
+| Unicode bullet chars in TextRun | LevelFormat.BULLET with numbering config | Corrupted bullets |
+| Standalone PageBreak | new Paragraph({ children: [new PageBreak()] }) | Must be inside Paragraph |
 
-## User Preferences
-- No emojis anywhere in the UI
-- Dense, professional law-firm aesthetic
-- "Without Prejudice — UCC 1-308" footer on dashboard
-- Attorney work product — all generated documents include proper legal notices
+### Required Imports (DOCX)
+```javascript
+const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+        HeadingLevel, AlignmentType, BorderStyle, WidthType, ShadingType,
+        LevelFormat, PageBreak } = require('docx');
+```
+
+### Required Numbering Config (if using bullet() or numbered())
+```javascript
+numbering: { config: [
+  { reference: 'bullets', levels: [{ level: 0, format: LevelFormat.BULLET, text: '\u2022',
+      alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
+  { reference: 'numbers', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.',
+      alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }
+]}
+```
+
+### Build Validation Checklist (before presenting any document)
+- [ ] Page size set to `{ width: 12240, height: 15840 }`
+- [ ] Margins set to `{ top: 1440, right: 1440, bottom: 1440, left: 1440 }`
+- [ ] All tables use `WidthType.DXA` — never PERCENTAGE
+- [ ] Column widths sum correctly (max 9360)
+- [ ] Cell margins added: `{ top: 70-80, bottom: 70-80, left: 100-120, right: 100-120 }`
+- [ ] `ShadingType.CLEAR` used everywhere — never SOLID
+- [ ] Bullets use numbering config — never raw unicode in TextRun
+- [ ] No `\n` inside any TextRun
+- [ ] PageBreaks wrapped in Paragraph
+- [ ] Cover page included on every document
+- [ ] Footer confidentiality notice on every document
+- [ ] Source citation on every document
+
+---
+
+## DOCUMENT COMPONENT LIBRARY
+
+### Core Layout Functions
+| Function | Output | Purpose |
+|---|---|---|
+| h1(text) | Paragraph | Section header. Navy #1F3864. Bold 17pt. Bottom border. outlineLevel 0. |
+| h2(text) | Paragraph | Subsection. Slate #2E4057. Bold 13pt. outlineLevel 1. |
+| h3(text, color='C00000') | Paragraph | Sub-section. Left thick border. Default red. Bold 12pt. outlineLevel 2. |
+| body(text, {bold,italic,color}) | Paragraph | Standard body. Arial 11pt. |
+| bullet(text, {bold,color}) | Paragraph | Bullet list item. Uses 'bullets' numbering reference. |
+| spacer(n=1) | Paragraph | Empty spacing paragraph. |
+| code(text) | Paragraph | Courier New 10pt. For notice text or code. |
+
+### Box Components
+| Function | Output | Purpose |
+|---|---|---|
+| alertBox(text, fill, textColor, borderColor) | Table | Full-width colored alert box with thick left border. Default: yellow FFF3CD, dark red text, red border. |
+| infoBox(text, fill, color) | Table | Info callout box. Default: blue E8F0FE, navy text/border. |
+| makeTable(headers, rows, widths) | Table | Standard data table. Navy header row. Alternating EEF2F7/FFFFFF rows. |
+
+### Specialized Cards
+| Function | Purpose |
+|---|---|
+| priorityCard(priority, creditor, acctNo, balance, type, strategy, violations, action, deadline) | Color-coded two-row priority card. Colors: IMMEDIATE=red, URGENT=orange, HIGH=green, MONITOR=purple. |
+| discrepancyCard(account, issue, equifax, experian, action, law) | Two-row red card for cross-bureau discrepancies. |
+| stepBox(num, title, content) | Step card with red numbered box left, content right. |
+| noticeBlock(lines) | Double-bordered notice/letter template box. lines = array of [text, opts] tuples. |
+
+---
+
+## SUBJECT MATTER FRAMEWORK — THE DISCHARGE PROCESS
+
+### The 11-Phase Administrative Process
+| Phase | Steps | Authority |
+|---|---|---|
+| 1 — Foundation | Pull credit reports. Forensic analysis. Build account registry. File UCC-1. | FCRA § 1681j, UCC Article 9 |
+| 2 — FDCPA | Send Debt Validation Demands to all collectors within 30 days. | 15 U.S.C. § 1692g |
+| 3 — QWR | Send Qualified Written Request to mortgage/secured loan servicers. | RESPA 12 U.S.C. § 2605 |
+| 4 — Notice | Notice of Dispute & Conditional Acceptance (Schauf Method). Demand GAAP disclosure. | UCC 2-609 |
+| 5 — Instrument | Tender Private Promissory Note to creditor trustee/CFO via Registered Mail. | UCC 3-104, 3-311, 3-603, HJR-192 |
+| 6 — Arbitration | Invoke arbitration clause. File Demand. Stay adverse action. | 9 U.S.C. § 1 (FAA) |
+| 7 — Notary Round 1 | Notice of Dishonor. 11-day window. | UCC 3-505, FRE 802 |
+| 8 — Notary Round 2 | Notice of Protest. 11-day window. | UCC 3-505 |
+| 9 — Notary Round 3 | Certificate of Non-Response and Dishonor. Administrative judgment complete. | UCC 3-505 |
+| 10 — FCRA | File bureau disputes with Certificate of Dishonor. Demand deletion. | FCRA § 1681i, § 1681s-2(b) |
+| 11 — IRS | Issue 1099-C. Bad debt deduction. IRS Topic 453. | IRS Topic 453, IRB 2016-48 |
+
+### Schauf CPA Banking Report — Core Theory
+- When you sign a promissory note, the bank records it as a bank asset under GAAP
+- The bank creates a new liability (your checking account) — this is your money coming back to you
+- Per Federal Reserve Bank of Chicago "Modern Money Mechanics" p.6: the bank deposited your note and created new money
+- Per GAAP Matching Principle: two loans were exchanged — you loaned them your note, they loaned you the proceeds
+- Returning an equivalent instrument (Promissory Note / Bill of Exchange) is the commercial accounting remedy
+
+### Key Statutes Quick Reference
+| Statute | What It Does |
+|---|---|
+| UCC 3-104 | Defines negotiable instrument — requirements for valid promissory note |
+| UCC 3-302 | Holder in Due Course — only holder can enforce. Demand proof. |
+| UCC 3-311 | Accord and Satisfaction — accepted instrument = claim discharged |
+| UCC 3-505 | Evidence of Dishonor — Notary protest. Admissible public record. FRE 802 exempt. |
+| UCC 3-603 | Tender of Payment — proper tender in good faith discharges obligation |
+| UCC 1-308 | Without Prejudice — reservation of rights. Sign ALL documents with this. |
+| UCC 2-609 | Adequate Assurance — demand within 30 days or agreement is off |
+| 15 U.S.C. § 1692g (FDCPA) | 30-day debt validation demand. Cease collection until validated. |
+| 15 U.S.C. § 1681i (FCRA) | Bureau must investigate disputes within 30 days |
+| 15 U.S.C. § 1681s-2(b) (FCRA) | Furnisher must investigate and correct upon notice of dispute |
+| 15 U.S.C. § 1635 (TILA) | Right of rescission up to 3 years for material TILA violations |
+| 12 U.S.C. § 2605 (RESPA) | QWR — servicer must respond within 30-45 days |
+| 9 U.S.C. § 1 (FAA) | Federal Arbitration Act — compels arbitration, stays adverse action |
+| HJR-192 / PL 73-10 | Cannot demand specific currency. Negotiable instruments are lawful tender. |
+| O.C.G.A. § 9-3-24 | Georgia: 6-year SOL for written contracts — starts from date of first default |
+| 10 U.S.C. § 987 (MLA) | 36% MAPR cap for military. TitleMax violated this. Loans void from inception. |
+| IRS Topic 453 | Administratively cancelled debt = bad debt deduction / 1099-C |
+| FRE 802 | Notary public records are admissible public records (hearsay exception) |
+
+---
+
+## KEY BUILD RULES (LOCKED IN — NEVER VIOLATE)
+
+| Rule | Value |
+|---|---|
+| DOCX shading | ShadingType.CLEAR only — never SOLID |
+| DOCX widths | WidthType.DXA only — never PERCENTAGE |
+| Page size | US Letter always: `{ width: 12240, height: 15840 }` |
+| CORS | Explicit allowlist always — never `origin: true` |
+| Secrets | SESSION_SECRET + ADMIN_PASSWORD hard-fail on startup |
+| PDF extraction | Chained createRequire → pdfjs-dist → pathToFileURL (never pdf-parse v2) |
+| mammoth | `createRequire(import.meta.url)("mammoth")` — never `import()` |
+| Upload timeout | 5-minute AbortController on frontend fetch |
+| Footer | "Without Prejudice — UCC 1-308" on every document and report |
+| Emojis | Banned from all UI and documents |
+| UI font | Inter (web) / Arial (documents) |
+| Role name | "Credit Recovery Agent" — not "credit repair agent" |
+| Pricing | Free $0 / Pro $49.99/mo / Enterprise custom |
+| Step classification | Front-end only via getStepMeta() — no DB column |
+| AI mode storage | localStorage key: cs_dispute_mode — "ai" or "manual" |
+| Pricing sync note | Admin backend may still show old $149/$499 — must update to canonical values |
+
+---
+
+## PENDING FEATURES (NOT YET BUILT)
+
+1. **Volume V** — TransUnion upload + three-bureau cross-reference → awaiting PDF upload
+2. **Async upload flow** — POST returns jobId, frontend polls status — eliminates proxy timeout
+3. **QR code eBook integration** — QR codes linking eBook sections to app at `/guide/:slug` public pages
+4. **Arbitration navigation module** — USC code context to be provided by attorney
+5. **Admin pricing sync** — Update $149/$499 to $49.99/custom in admin backend
+6. **OpenAI key startup validation** — Hard-fail if OPENAI_API_KEY is missing
+7. **Upload rate limiting** — 5 uploads/hour per IP to prevent AI cost abuse
