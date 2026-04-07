@@ -1,7 +1,7 @@
-# Claytara Credit Analysis — Project Documentation
+# Credit Sentinel — Project Documentation
 
 ## Overview
-Claytara Credit Analysis is a professional full-stack legal operations platform for licensed attorneys and paralegals specializing in credit dispute, debt discharge, and recovery processes. It ingests credit reports via AI (GPT-based analysis), identifies per-creditor legal violations (FCRA, FDCPA, TILA, UCC, MLA), generates 11-phase dispute process steps, serves dynamic questionnaires, and produces ready-to-send legal documents.
+Credit Sentinel is a professional full-stack legal operations platform for licensed attorneys and paralegals specializing in credit dispute, debt discharge, and recovery processes. It ingests credit reports via AI (GPT-based analysis), identifies per-creditor legal violations (FCRA, FDCPA, TILA, UCC, MLA), generates 11-phase dispute process steps, serves dynamic questionnaires, and produces ready-to-send legal documents.
 
 ## Architecture
 

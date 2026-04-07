@@ -18,7 +18,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full bg-background">
         <Sidebar>
           <SidebarHeader className="p-4">
-            <h2 className="text-xl font-bold text-sidebar-foreground">Claytara</h2>
+            <h2 className="text-xl font-bold text-sidebar-foreground">Credit Sentinel</h2>
             <p className="text-xs text-sidebar-foreground/70">Legal Operations</p>
           </SidebarHeader>
           <SidebarContent>
@@ -43,7 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 flex flex-col min-w-0">
           <header className="h-14 flex items-center gap-4 border-b bg-card px-6 lg:hidden">
             <SidebarTrigger />
-            <h1 className="font-semibold">Claytara</h1>
+            <h1 className="font-semibold">Credit Sentinel</h1>
           </header>
           <div className="flex-1 p-6 overflow-auto">
             {children}

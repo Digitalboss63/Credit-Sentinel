@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -10,32 +10,91 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, UploadCloud, FileText, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const formSchema = z.object({
   clientName: z.string().optional(),
   state: z.string().optional(),
-  reportText: z.string().min(10, "Credit report text is required to analyze"),
+  reportText: z.string().optional(),
 });
+
+const API_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") + "/api";
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
 
 export default function UploadReport() {
   const { toast } = useToast();
   const analyzeReport = useAnalyzeCreditReport();
   const [result, setResult] = useState<CreditReportAnalysis | null>(null);
+  const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      clientName: "",
-      state: "",
-      reportText: "",
-    },
+    defaultValues: { clientName: "", state: "", reportText: "" },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) setDroppedFile(file);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback(() => setIsDragging(false), []);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setDroppedFile(file);
+  };
+
+  async function uploadFile() {
+    if (!droppedFile) return;
+    setUploading(true);
     setResult(null);
-    analyzeReport.mutate({ data: values }, {
+    try {
+      const fd = new FormData();
+      fd.append("file", droppedFile);
+      const clientName = form.getValues("clientName");
+      const state = form.getValues("state");
+      if (clientName) fd.append("clientName", clientName);
+      if (state) fd.append("state", state);
+
+      const res = await fetch(`${API_BASE}/credit-report/upload`, { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      setResult(data);
+      toast({
+        title: "Analysis Complete",
+        description: `Found ${data.accountsFound} accounts and created ${data.accountsCreated} records.`,
+      });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Upload Failed", description: err.message });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!values.reportText?.trim()) {
+      form.setError("reportText", { message: "Credit report text is required." });
+      return;
+    }
+    setResult(null);
+    analyzeReport.mutate({ data: { ...values, reportText: values.reportText } }, {
       onSuccess: (data) => {
         setResult(data);
         toast({
@@ -44,92 +103,139 @@ export default function UploadReport() {
         });
       },
       onError: (error) => {
-        toast({
-          variant: "destructive",
-          title: "Analysis Failed",
-          description: error.error || "An error occurred during analysis.",
-        });
+        toast({ variant: "destructive", title: "Analysis Failed", description: error.error || "An error occurred." });
       }
     });
   }
+
+  const busy = uploading || analyzeReport.isPending;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-primary">Upload Credit Report</h1>
-        <p className="text-muted-foreground mt-1">Submit raw credit report text for AI violation analysis and account extraction.</p>
+        <p className="text-muted-foreground mt-1">Upload a file or paste text — AI will extract tradelines, flag violations, and build dispute workflows.</p>
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        <div className="md:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Report Details</CardTitle>
-              <CardDescription>Paste the text content of the credit file.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="clientName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Client Name (Optional)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="John Doe" {...field} data-testid="input-client-name" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+        <div className="md:col-span-2 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium mb-1 block">Client Name (Optional)</label>
+              <Input placeholder="John Doe" {...form.register("clientName")} data-testid="input-client-name" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">State (Optional)</label>
+              <Input placeholder="GA" {...form.register("state")} data-testid="input-state" />
+            </div>
+          </div>
+
+          <Tabs defaultValue="file">
+            <TabsList className="w-full">
+              <TabsTrigger value="file" className="flex-1">File Upload</TabsTrigger>
+              <TabsTrigger value="paste" className="flex-1">Paste Text</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="file">
+              <Card>
+                <CardContent className="pt-6">
+                  <div
+                    data-testid="drop-zone"
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => !droppedFile && fileInputRef.current?.click()}
+                    className={[
+                      "border-2 border-dashed rounded-lg p-10 text-center transition-colors",
+                      isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30",
+                      droppedFile ? "cursor-default" : "cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,.docx,.txt,.doc"
+                      className="hidden"
+                      onChange={handleFileSelect}
+                      data-testid="input-file"
                     />
-                    <FormField
-                      control={form.control}
-                      name="state"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>State (Optional)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="TX" {...field} data-testid="input-state" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+
+                    {droppedFile ? (
+                      <div className="flex items-center justify-center gap-3">
+                        <FileText className="h-8 w-8 text-primary shrink-0" />
+                        <div className="text-left">
+                          <p className="font-medium text-sm truncate max-w-xs">{droppedFile.name}</p>
+                          <p className="text-xs text-muted-foreground">{formatBytes(droppedFile.size)}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setDroppedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                          className="ml-2 text-muted-foreground hover:text-destructive"
+                          aria-label="Remove file"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                        <p className="font-medium text-sm">Drop your file here or click to browse</p>
+                        <p className="text-xs text-muted-foreground mt-1">PDF, DOCX, or TXT — up to 50 MB</p>
+                      </>
+                    )}
                   </div>
 
-                  <FormField
-                    control={form.control}
-                    name="reportText"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Raw Credit Report Text</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Paste Experian, Equifax, or TransUnion report text here..." 
-                            className="min-h-[300px] font-mono text-xs"
-                            {...field} 
-                            data-testid="input-report-text"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <Button type="submit" className="w-full" disabled={analyzeReport.isPending} data-testid="button-analyze">
-                    {analyzeReport.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        AI is analyzing your credit report...
-                      </>
-                    ) : "Analyze Report"}
+                  <Button
+                    className="w-full mt-4"
+                    disabled={!droppedFile || busy}
+                    onClick={uploadFile}
+                    data-testid="button-upload-analyze"
+                  >
+                    {uploading ? (
+                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" />AI is analyzing your document...</>
+                    ) : "Analyze File"}
                   </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="paste">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Paste Report Text</CardTitle>
+                  <CardDescription>Copy and paste the full text from the credit file.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="reportText"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Textarea
+                                placeholder="Paste Experian, Equifax, or TransUnion report text here..."
+                                className="min-h-[260px] font-mono text-xs"
+                                {...field}
+                                data-testid="input-report-text"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button type="submit" className="w-full" disabled={busy} data-testid="button-analyze">
+                        {analyzeReport.isPending ? (
+                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" />AI is analyzing your credit report...</>
+                        ) : "Analyze Report"}
+                      </Button>
+                    </form>
+                  </Form>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
 
         <div className="space-y-6">
@@ -140,7 +246,7 @@ export default function UploadReport() {
               <AlertDescription className="text-green-700 mt-2 space-y-2">
                 <p>{result.summary}</p>
                 <div className="font-medium">
-                  • {result.accountsFound} Accounts Found<br/>
+                  • {result.accountsFound} Accounts Found<br />
                   • {result.accountsCreated} Accounts Created
                 </div>
                 <Link href="/accounts" className="inline-block mt-4 text-sm font-medium underline" data-testid="link-view-accounts">
@@ -158,9 +264,9 @@ export default function UploadReport() {
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-2 text-primary/80">
-              <p>1. Copy the full text from the client's credit report (all 3 bureaus if possible).</p>
-              <p>2. Paste into the text area.</p>
-              <p>3. The AI will automatically extract tradelines, identify potential FCRA/FDCPA violations, and calculate Statutes of Limitations.</p>
+              <p>1. Drop or select a PDF, Word doc, or text file from the client's credit file.</p>
+              <p>2. The AI will automatically extract all tradelines, identify FCRA/FDCPA/TILA violations, and build the full 12-phase dispute strategy per account.</p>
+              <p>3. Use the Paste Text tab if you prefer to copy text directly.</p>
             </CardContent>
           </Card>
         </div>

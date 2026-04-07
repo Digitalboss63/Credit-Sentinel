@@ -1,32 +1,41 @@
 import { Router, type IRouter } from "express";
+import multer from "multer";
 import { db, accountsTable, violationsTable, processStepsTable } from "@workspace/db";
 import { AnalyzeCreditReportBody } from "@workspace/api-zod";
 import { analyzeCreditReport } from "../lib/ai-analysis.js";
 import { generateProcessSteps } from "../lib/process-steps-engine.js";
 
 const router: IRouter = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
-router.post("/credit-report/analyze", async (req, res): Promise<void> => {
-  const parsed = AnalyzeCreditReportBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
+async function extractTextFromFile(buffer: Buffer, mimetype: string, originalname: string): Promise<string> {
+  const ext = originalname.split(".").pop()?.toLowerCase() ?? "";
+
+  if (mimetype === "application/pdf" || ext === "pdf") {
+    const pdfParse = (await import("pdf-parse")).default;
+    const result = await pdfParse(buffer);
+    return result.text;
   }
 
-  const { reportText, clientName, state } = parsed.data;
+  if (
+    mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+    ext === "docx"
+  ) {
+    const mammoth = await import("mammoth");
+    const result = await mammoth.extractRawText({ buffer });
+    return result.value;
+  }
 
-  req.log.info({ reportLength: reportText.length }, "Starting credit report analysis");
+  return buffer.toString("utf-8");
+}
 
-  const analysis = await analyzeCreditReport(
-    reportText,
-    clientName ?? null,
-    state ?? null
-  );
+async function runAnalysisAndStore(reportText: string, clientName: string | null, state: string | null, log: any) {
+  log.info({ reportLength: reportText.length }, "Starting credit report analysis");
 
+  const analysis = await analyzeCreditReport(reportText, clientName, state);
   const createdAccounts = [];
 
   for (const extracted of analysis.accounts) {
-    // Insert account
     const [account] = await db.insert(accountsTable).values({
       creditorName: extracted.creditorName,
       accountNumber: extracted.accountNumber,
@@ -48,7 +57,6 @@ router.post("/credit-report/analyze", async (req, res): Promise<void> => {
       notes: extracted.notes,
     }).returning();
 
-    // Insert violations
     if (extracted.violations && extracted.violations.length > 0) {
       await db.insert(violationsTable).values(
         extracted.violations.map((v) => ({
@@ -62,7 +70,6 @@ router.post("/credit-report/analyze", async (req, res): Promise<void> => {
       );
     }
 
-    // Generate and insert process steps
     const steps = generateProcessSteps({
       debtType: account.debtType,
       secured: account.secured,
@@ -89,16 +96,55 @@ router.post("/credit-report/analyze", async (req, res): Promise<void> => {
     });
   }
 
-  req.log.info({ accountsCreated: createdAccounts.length }, "Credit report analysis complete");
+  log.info({ accountsCreated: createdAccounts.length }, "Credit report analysis complete");
 
-  res.json({
+  return {
     clientName: analysis.clientName,
     state: analysis.state,
     accountsFound: analysis.accounts.length,
     accountsCreated: createdAccounts.length,
     summary: analysis.summary,
     accounts: createdAccounts,
-  });
+  };
+}
+
+router.post("/credit-report/analyze", async (req, res): Promise<void> => {
+  const parsed = AnalyzeCreditReportBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { reportText, clientName, state } = parsed.data;
+  const result = await runAnalysisAndStore(reportText, clientName ?? null, state ?? null, req.log);
+  res.json(result);
+});
+
+router.post("/credit-report/upload", upload.single("file"), async (req, res): Promise<void> => {
+  if (!req.file) {
+    res.status(400).json({ error: "No file uploaded." });
+    return;
+  }
+
+  const { originalname, mimetype, buffer } = req.file;
+  const clientName = typeof req.body.clientName === "string" ? req.body.clientName || null : null;
+  const state = typeof req.body.state === "string" ? req.body.state || null : null;
+
+  let reportText: string;
+  try {
+    reportText = await extractTextFromFile(buffer, mimetype, originalname);
+  } catch (err: any) {
+    req.log.error({ err }, "File text extraction failed");
+    res.status(422).json({ error: `Could not extract text from file: ${err.message}` });
+    return;
+  }
+
+  if (!reportText.trim()) {
+    res.status(422).json({ error: "The file appears to be empty or unreadable." });
+    return;
+  }
+
+  const result = await runAnalysisAndStore(reportText, clientName, state, req.log);
+  res.json(result);
 });
 
 export default router;
