@@ -93,9 +93,11 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <User className="h-4 w-4 text-[#C00000]" />
-              Attorney / Agent Identity
+              Identity &amp; Credentials
             </CardTitle>
-            <CardDescription>Your full legal name and credentials as they will appear on documents.</CardDescription>
+            <CardDescription>
+              Your full legal name is required. Firm name and bar/license number are optional — leave blank if you are a paralegal, credit recovery agent, or acting in an individual capacity.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -104,7 +106,7 @@ export default function SettingsPage() {
                 id="senderName"
                 value={form.senderName}
                 onChange={set("senderName")}
-                placeholder="e.g. James A. Washington, Esq."
+                placeholder="e.g. Lamont Houser Junior"
                 required
               />
             </div>
@@ -112,23 +114,25 @@ export default function SettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="firmName" className="flex items-center gap-1">
                   <Building2 className="h-3 w-3" /> Firm / Company Name
+                  <span className="text-xs text-muted-foreground ml-1">(optional)</span>
                 </Label>
                 <Input
                   id="firmName"
                   value={form.firmName}
                   onChange={set("firmName")}
-                  placeholder="e.g. Washington Legal Group LLC"
+                  placeholder="e.g. Claytara Legal Group LLC"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="barNumber" className="flex items-center gap-1">
                   <Hash className="h-3 w-3" /> Bar / License Number
+                  <span className="text-xs text-muted-foreground ml-1">(optional)</span>
                 </Label>
                 <Input
                   id="barNumber"
                   value={form.barNumber}
                   onChange={set("barNumber")}
-                  placeholder="e.g. GA-123456"
+                  placeholder="e.g. GA-123456 (attorneys only)"
                 />
               </div>
             </div>
