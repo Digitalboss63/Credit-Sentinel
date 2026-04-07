@@ -141,8 +141,9 @@ AI generates DOCX files for all standard legal document types. Documents are sto
 
 | File | Contents |
 |---|---|
+| `GLOBAL_BUILD_PROTOCOLS.md` | **Start here** — active case briefing, full design system, component library, statute reference, build validation checklist |
 | `ARCHITECTURE.md` | System diagram, file structure, database schema, module resolution |
 | `KNOWN_ISSUES.md` | All documented bugs with root causes and fixes |
-| `BUILD_DEBUGGING.md` | **Critical** — all debugging findings that future builds must not repeat |
+| `BUILD_DEBUGGING.md` | All debugging findings that future builds must not repeat |
 | `API_REFERENCE.md` | All API endpoints with request/response shapes |
 | `SECURITY_AUDIT.md` | Security controls implemented and test results |
