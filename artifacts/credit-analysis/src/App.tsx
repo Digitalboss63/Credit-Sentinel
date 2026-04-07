@@ -11,6 +11,8 @@ import AccountsList from "@/pages/accounts/index";
 import AccountDetail from "@/pages/accounts/[id]";
 import Questionnaire from "@/pages/questionnaire/[id]";
 import DocumentsList from "@/pages/documents/index";
+import HomePage from "@/pages/home";
+import PricingPage from "@/pages/pricing";
 
 import AdminLogin from "@/pages/admin/login";
 import AdminDashboard from "@/pages/admin/index";
@@ -22,6 +24,9 @@ const queryClient = new QueryClient();
 function Router() {
   return (
     <Switch>
+      <Route path="/home" component={HomePage} />
+      <Route path="/pricing" component={PricingPage} />
+
       <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin/subscriptions" component={AdminSubscriptions} />
       <Route path="/admin/activity" component={AdminActivity} />
