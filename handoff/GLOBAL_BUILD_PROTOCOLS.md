@@ -342,6 +342,29 @@ Before presenting any DOCX document — verify every item:
 
 ---
 
+## SESSION CHANGE LOG — April 7, 2026 (Night)
+
+### Certified Mail Block — Styled Render in DOCX + PDF (COMPLETE)
+- **Problem:** AI-generated mailing block appeared as raw text in both Word and PDF exports
+- **DOCX fix:** Added `buildDocxMailingBlock()` — bordered Table with:
+  - Light blue header band (`#E8F0FE` fill) with "MAILING RECORD" and three mail-type checkboxes
+  - Navy outer border (`#1F3864`, 8pt weight) around the entire table
+  - Three fill rows: Tracking No. / Receipt No. / Date Mailed — each with bold navy label and bottom underline value cell
+  - Placeholder ghost text in value cells as handwrite guide
+  - Added `Table`, `TableRow`, `TableCell` imports from `docx` package
+- **PDF fix:** Added pdfkit-native drawing of same box at top of every PDF:
+  - `doc.rect()` for outer border and header band
+  - `doc.moveTo().lineTo().stroke()` for divider and three underlines
+  - Rows spaced at 27pt intervals inside the box
+- **Strip function:** `stripMailingBlock()` removes AI's raw text version from content before rendering
+- **Both exporters:** Stripped content flows into the body below the styled block — no duplication
+
+### DOCX Protocol Compliance (maintained)
+- ShadingType.CLEAR, WidthType.DXA, US Letter 12240×15840, Arial font, 1440 margins — all intact
+- No new protocol violations introduced
+
+---
+
 *GLOBAL BUILD PROTOCOLS — MASTER PARALEGAL SESSION — APRIL 7, 2026*
 
 *Hand this document to any new chat session. It contains everything needed to resume this project without losing context.*

@@ -7,6 +7,7 @@ import {
   DeleteDocumentParams,
 } from "@workspace/api-zod";
 import { generateLegalDocument, type DocumentType } from "../lib/document-generator.js";
+import { exportToDocx, exportToPdf } from "../lib/document-exporter.js";
 
 const router: IRouter = Router();
 
@@ -86,6 +87,47 @@ router.post("/documents/generate", async (req, res): Promise<void> => {
   });
 });
 
+// ── Download as DOCX ──────────────────────────────────────────────────────
+router.get("/documents/:id/download/docx", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [doc] = await db.select().from(documentsTable).where(eq(documentsTable.id, id));
+  if (!doc) { res.status(404).json({ error: "Document not found" }); return; }
+
+  try {
+    const buffer = await exportToDocx(doc.documentName, doc.documentType, doc.content);
+    const filename = `${doc.documentName.replace(/[^a-zA-Z0-9\s-]/g, "").trim().replace(/\s+/g, "_")}.docx`;
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.send(buffer);
+  } catch (err) {
+    req.log.error(err, "DOCX export failed");
+    res.status(500).json({ error: "Failed to generate DOCX" });
+  }
+});
+
+// ── Download as PDF ───────────────────────────────────────────────────────
+router.get("/documents/:id/download/pdf", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [doc] = await db.select().from(documentsTable).where(eq(documentsTable.id, id));
+  if (!doc) { res.status(404).json({ error: "Document not found" }); return; }
+
+  try {
+    const buffer = await exportToPdf(doc.documentName, doc.documentType, doc.content);
+    const filename = `${doc.documentName.replace(/[^a-zA-Z0-9\s-]/g, "").trim().replace(/\s+/g, "_")}.pdf`;
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Type", "application/pdf");
+    res.send(buffer);
+  } catch (err) {
+    req.log.error(err, "PDF export failed");
+    res.status(500).json({ error: "Failed to generate PDF" });
+  }
+});
+
+// ── Get document by id ────────────────────────────────────────────────────
 router.get("/documents/:id", async (req, res): Promise<void> => {
   const params = GetDocumentParams.safeParse(req.params);
   if (!params.success) {

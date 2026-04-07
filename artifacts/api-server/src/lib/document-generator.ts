@@ -74,9 +74,21 @@ export async function generateLegalDocument(
 
 DOCUMENT STANDARDS (Global Build Protocols):
 - All documents must be formatted as professional legal correspondence
-- Begin with date, then the sender block EXACTLY as provided below — do NOT add placeholders for sender info
-- Include proper recipient block (use [RECIPIENT ADDRESS] only if recipient address is unknown)
-- Include RE: line with account number and claim type
+
+MANDATORY FIRST BLOCK — MAILING RECORD (place this FIRST, before the date or sender, at the very top of every document — never omit it):
+
+---MAILING RECORD---
+Sent Via:       [ ] Certified Mail   [ ] Registered Mail   [ ] First Class Mail
+Tracking No.:   _________________________________________________________________
+Receipt No.:    _________________________________________________________________
+Date Mailed:    _________________________________________________________________
+---END MAILING RECORD---
+
+After the mailing record block, continue with:
+- Date
+- Sender block EXACTLY as provided below — do NOT add placeholders for sender info
+- Proper recipient block (use [RECIPIENT ADDRESS] only if recipient address is unknown)
+- RE: line with account number and claim type
 - Use "WITHOUT PREJUDICE — UCC 1-308" notation near signature
 - Close with proper signature block using the sender name provided
 - Include all relevant legal citations
