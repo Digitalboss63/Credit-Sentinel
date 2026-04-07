@@ -6,7 +6,32 @@ import { analyzeCreditReport } from "../lib/ai-analysis.js";
 import { generateProcessSteps } from "../lib/process-steps-engine.js";
 
 const router: IRouter = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+
+// Allowlist of accepted MIME types for uploaded documents.
+const ALLOWED_MIMETYPES = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword",
+  "text/plain",
+  "text/csv",
+]);
+const ALLOWED_EXTENSIONS = new Set(["pdf", "docx", "doc", "txt", "csv"]);
+
+function fileFilter(_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) {
+  const ext = file.originalname.split(".").pop()?.toLowerCase() ?? "";
+  if (ALLOWED_MIMETYPES.has(file.mimetype) || ALLOWED_EXTENSIONS.has(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error("Unsupported file type. Upload a PDF, DOCX, or TXT file."));
+  }
+}
+
+// 20 MB limit — sufficient for any credit report, prevents payload DoS.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024, files: 1 },
+  fileFilter,
+});
 
 async function extractTextFromFile(buffer: Buffer, mimetype: string, originalname: string): Promise<string> {
   const ext = originalname.split(".").pop()?.toLowerCase() ?? "";
@@ -134,7 +159,8 @@ router.post("/credit-report/upload", upload.single("file"), async (req, res): Pr
     reportText = await extractTextFromFile(buffer, mimetype, originalname);
   } catch (err: any) {
     req.log.error({ err }, "File text extraction failed");
-    res.status(422).json({ error: `Could not extract text from file: ${err.message}` });
+    // Do not expose internal error details to the client.
+    res.status(422).json({ error: "Could not extract text from the uploaded file. Ensure it is a valid PDF, DOCX, or TXT document." });
     return;
   }
 
