@@ -9,6 +9,7 @@ import Dashboard from "@/pages/dashboard";
 import UploadReport from "@/pages/upload";
 import AccountsList from "@/pages/accounts/index";
 import AccountDetail from "@/pages/accounts/[id]";
+import AccountReport from "@/pages/accounts/report";
 import Questionnaire from "@/pages/questionnaire/[id]";
 import DocumentsList from "@/pages/documents/index";
 import HomePage from "@/pages/home";
@@ -26,6 +27,7 @@ function Router() {
     <Switch>
       <Route path="/home" component={HomePage} />
       <Route path="/pricing" component={PricingPage} />
+      <Route path="/accounts/:id/report" component={AccountReport} />
 
       <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin/subscriptions" component={AdminSubscriptions} />

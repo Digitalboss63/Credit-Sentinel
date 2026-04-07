@@ -16,7 +16,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight, Lock, CheckCheck, ChevronDown, ChevronUp, Info } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight, Lock, CheckCheck, ChevronDown, ChevronUp, Info, Printer } from "lucide-react";
 import { useState } from "react";
 
 export default function AccountDetail() {
@@ -26,8 +29,37 @@ export default function AccountDetail() {
   const { toast } = useToast();
   const [docType, setDocType] = useState<string>("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [markingId, setMarkingId] = useState<number | null>(null);
+
+  // Report config
+  const [reportClientName, setReportClientName] = useState("");
+  const [reportCaseRef, setReportCaseRef] = useState("");
+  const [reportAttorney, setReportAttorney] = useState("");
+  const [reportSections, setReportSections] = useState({
+    cover: true,
+    summary: true,
+    profile: true,
+    violations: true,
+    steps: true,
+    step_detail: true,
+  });
+
+  function toggleSection(key: keyof typeof reportSections) {
+    setReportSections(s => ({ ...s, [key]: !s[key] }));
+  }
+
+  function openReport() {
+    const selected = Object.entries(reportSections).filter(([, v]) => v).map(([k]) => k);
+    const params = new URLSearchParams();
+    params.set("sections", selected.join(","));
+    if (reportClientName) params.set("clientName", reportClientName);
+    if (reportCaseRef)    params.set("caseRef", reportCaseRef);
+    if (reportAttorney)   params.set("attorney", reportAttorney);
+    window.open(`/accounts/${accountId}/report?${params.toString()}`, "_blank");
+    setReportDialogOpen(false);
+  }
 
   const { data: account, isLoading: isLoadingAccount } = useGetAccount(accountId);
   const { data: violations, isLoading: isLoadingViolations } = useGetAccountViolations(accountId);
@@ -101,7 +133,77 @@ export default function AccountDetail() {
             <CheckCircle2 className="h-4 w-4 mr-2" />
             Questionnaire
           </Link>
-          
+
+          {/* ── PRINT REPORT DIALOG ── */}
+          <Dialog open={reportDialogOpen} onOpenChange={setReportDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-print-report">
+                <Printer className="h-4 w-4 mr-2" />
+                Print Report
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Configure Client Report</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-5 pt-2">
+                <p className="text-sm text-muted-foreground">Choose what to include. The report opens in a new tab — use your browser's Print or Save as PDF.</p>
+
+                {/* Client details */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client Details (optional)</p>
+                  <div className="space-y-2">
+                    <div>
+                      <Label className="text-xs mb-1 block">Client Name</Label>
+                      <Input placeholder="e.g. John Doe" value={reportClientName} onChange={e => setReportClientName(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-xs mb-1 block">Case Reference</Label>
+                      <Input placeholder="e.g. CS-2026-0042" value={reportCaseRef} onChange={e => setReportCaseRef(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-xs mb-1 block">Prepared By (Attorney / Firm)</Label>
+                      <Input placeholder="e.g. Jane Smith, Esq." value={reportAttorney} onChange={e => setReportAttorney(e.target.value)} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section toggles */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sections to Include</p>
+                  <div className="space-y-2.5">
+                    {([
+                      ["cover",      "Cover Page (client name, date, case ref)"],
+                      ["summary",    "AI Analysis Summary"],
+                      ["profile",    "Account Profile"],
+                      ["violations", "Identified Legal Violations"],
+                      ["steps",      "Dispute Process Strategy (step list)"],
+                      ["step_detail","Include full step descriptions & legal authorities"],
+                    ] as [keyof typeof reportSections, string][]).map(([key, label]) => (
+                      <div key={key} className="flex items-start gap-3">
+                        <Checkbox
+                          id={`section-${key}`}
+                          checked={reportSections[key]}
+                          onCheckedChange={() => toggleSection(key)}
+                          disabled={key === "step_detail" && !reportSections.steps}
+                          className="mt-0.5"
+                        />
+                        <Label htmlFor={`section-${key}`} className={`text-sm leading-snug cursor-pointer ${key === "step_detail" ? "pl-2 text-muted-foreground" : ""} ${key === "step_detail" && !reportSections.steps ? "opacity-40" : ""}`}>
+                          {label}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Button onClick={openReport} className="w-full" data-testid="button-open-report">
+                  <Printer className="mr-2 h-4 w-4" />
+                  Open Report
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button data-testid="button-generate-doc">
