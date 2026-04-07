@@ -209,6 +209,18 @@ export default function UploadReport() {
                       <><Loader2 className="mr-2 h-4 w-4 animate-spin" />AI is analyzing your document...</>
                     ) : "Analyze File"}
                   </Button>
+
+                  {uploading && (
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      Large credit reports can take 1–2 minutes to process. Please do not close or refresh this page.
+                    </p>
+                  )}
+
+                  {!uploading && droppedFile && (
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      Analysis may take 1–2 minutes for large files. The page will update automatically when complete.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -281,6 +293,9 @@ export default function UploadReport() {
               <p>1. Drop or select a PDF, Word doc, or text file from the client's credit file.</p>
               <p>2. The AI will automatically extract all tradelines, identify FCRA/FDCPA/TILA violations, and build the full 12-phase dispute strategy per account.</p>
               <p>3. Use the Paste Text tab if you prefer to copy text directly.</p>
+              <p className="pt-1 border-t border-primary/20 text-xs font-medium">
+                Note: AI analysis of a full credit report typically takes 1–2 minutes. The spinner will stay active — do not close the page until the analysis completes.
+              </p>
             </CardContent>
           </Card>
         </div>
