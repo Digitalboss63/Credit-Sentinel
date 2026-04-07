@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "2llkWjnG_6iDyvew-pStn"
+uri = "file://handoff/README.md"
+type = "text"
+title = "Handoff — README (Start Here)"
+
+[[outputs]]
+id = "hWdMoPm69AXvTGvyAWYDp"
+uri = "file://handoff/GLOBAL_BUILD_PROTOCOLS.md"
+type = "text"
+title = "Global Build Protocols — Case Briefing + Design System"
+
+[[outputs]]
+id = "XqDckQOZV9yYc-nSgiRpr"
+uri = "file://handoff/BUILD_DEBUGGING.md"
+type = "text"
+title = "Build Debugging — Critical Rules & Fixes"
+
+[[outputs]]
+id = "G5SN3W2pp75TSW3wFY4bF"
+uri = "file://handoff/ARCHITECTURE.md"
+type = "text"
+title = "Architecture — System Diagram + File Structure"
+
+[[outputs]]
+id = "Z-TTnpYG3numwD-PlHNxN"
+uri = "file://handoff/KNOWN_ISSUES.md"
+type = "text"
+title = "Known Issues — Bug Log"
+
+[[outputs]]
+id = "2SV07UziTxg3ea3aMu9_9"
+uri = "file://handoff/API_REFERENCE.md"
+type = "text"
+title = "API Reference — All Endpoints"
+
+[[outputs]]
+id = "IgxUj6VcFsRPV7X0droPB"
+uri = "file://handoff/SECURITY_AUDIT.md"
+type = "text"
+title = "Security Audit — Controls & Test Results"
