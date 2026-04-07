@@ -7,10 +7,12 @@ import { Shield, AlertTriangle, CheckCircle2, ArrowRight, Lock } from "lucide-re
 function useReportParams() {
   const params = new URLSearchParams(window.location.search);
   const sections = new Set((params.get("sections") || "").split(",").filter(Boolean));
+  const mode = (params.get("mode") || "personal") as "personal" | "agent";
   return {
-    clientName: params.get("clientName") || "Client",
+    mode,
+    clientName: params.get("clientName") || "",
     caseRef:    params.get("caseRef") || "",
-    attorney:   params.get("attorney") || "",
+    agent:      params.get("agent") || "",
     sections,
   };
 }
@@ -18,7 +20,7 @@ function useReportParams() {
 export default function AccountReport() {
   const { id } = useParams();
   const accountId = Number(id);
-  const { clientName, caseRef, attorney, sections } = useReportParams();
+  const { mode, clientName, caseRef, agent, sections } = useReportParams();
 
   const { data: account, isLoading: loadingAccount } = useGetAccount(accountId);
   const { data: violations, isLoading: loadingViolations } = useGetAccountViolations(accountId);
@@ -116,14 +118,26 @@ export default function AccountReport() {
               </div>
 
               <div className="cover-meta">
-                <div className="cover-meta-row"><span className="cover-meta-label">Client</span><span className="cover-meta-value">{clientName}</span></div>
+                {mode === "personal" ? (
+                  <>
+                    {clientName && <div className="cover-meta-row"><span className="cover-meta-label">Prepared For</span><span className="cover-meta-value">{clientName}</span></div>}
+                    {!clientName && <div className="cover-meta-row"><span className="cover-meta-label">Report Type</span><span className="cover-meta-value">Personal Credit Dispute Report</span></div>}
+                  </>
+                ) : (
+                  <>
+                    {clientName && <div className="cover-meta-row"><span className="cover-meta-label">Client</span><span className="cover-meta-value">{clientName}</span></div>}
+                    {agent && <div className="cover-meta-row"><span className="cover-meta-label">Credit Recovery Agent</span><span className="cover-meta-value">{agent}</span></div>}
+                  </>
+                )}
                 {caseRef && <div className="cover-meta-row"><span className="cover-meta-label">Case Reference</span><span className="cover-meta-value">{caseRef}</span></div>}
-                {attorney && <div className="cover-meta-row"><span className="cover-meta-label">Prepared By</span><span className="cover-meta-value">{attorney}</span></div>}
                 <div className="cover-meta-row"><span className="cover-meta-label">Date</span><span className="cover-meta-value">{today}</span></div>
                 <div className="cover-meta-row"><span className="cover-meta-label">Dispute Progress</span><span className="cover-meta-value">{completedSteps.length} of {steps?.length || 0} steps complete ({progressPct}%)</span></div>
               </div>
 
-              <div className="cover-ucc">Without Prejudice — UCC 1-308 &nbsp;|&nbsp; For licensed attorneys and paralegals only.</div>
+              <div className="cover-ucc">
+                Without Prejudice — UCC 1-308
+                {mode === "agent" && " \u00a0|\u00a0 Prepared by a licensed Credit Recovery Agent"}
+              </div>
             </div>
           )}
 

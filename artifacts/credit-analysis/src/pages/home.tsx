@@ -56,7 +56,7 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm font-medium text-white/80 mb-2">
             <Zap className="h-3.5 w-3.5 text-[#C00000]" />
-            Built for Licensed Attorneys and Paralegals
+            Built for Attorneys, Paralegals &amp; Credit Recovery Agents
           </div>
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
             AI-Powered Credit Dispute<br />

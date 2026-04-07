@@ -34,9 +34,10 @@ export default function AccountDetail() {
   const [markingId, setMarkingId] = useState<number | null>(null);
 
   // Report config
+  const [reportMode, setReportMode] = useState<"personal" | "agent">("personal");
   const [reportClientName, setReportClientName] = useState("");
   const [reportCaseRef, setReportCaseRef] = useState("");
-  const [reportAttorney, setReportAttorney] = useState("");
+  const [reportAgentName, setReportAgentName] = useState("");
   const [reportSections, setReportSections] = useState({
     cover: true,
     summary: true,
@@ -54,9 +55,10 @@ export default function AccountDetail() {
     const selected = Object.entries(reportSections).filter(([, v]) => v).map(([k]) => k);
     const params = new URLSearchParams();
     params.set("sections", selected.join(","));
+    params.set("mode", reportMode);
     if (reportClientName) params.set("clientName", reportClientName);
     if (reportCaseRef)    params.set("caseRef", reportCaseRef);
-    if (reportAttorney)   params.set("attorney", reportAttorney);
+    if (reportAgentName)  params.set("agent", reportAgentName);
     window.open(`/accounts/${accountId}/report?${params.toString()}`, "_blank");
     setReportDialogOpen(false);
   }
@@ -142,43 +144,78 @@ export default function AccountDetail() {
                 Print Report
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Configure Client Report</DialogTitle>
+                <DialogTitle>Print Report</DialogTitle>
               </DialogHeader>
               <div className="space-y-5 pt-2">
-                <p className="text-sm text-muted-foreground">Choose what to include. The report opens in a new tab — use your browser's Print or Save as PDF.</p>
 
-                {/* Client details */}
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client Details (optional)</p>
-                  <div className="space-y-2">
-                    <div>
-                      <Label className="text-xs mb-1 block">Client Name</Label>
-                      <Input placeholder="e.g. John Doe" value={reportClientName} onChange={e => setReportClientName(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label className="text-xs mb-1 block">Case Reference</Label>
-                      <Input placeholder="e.g. CS-2026-0042" value={reportCaseRef} onChange={e => setReportCaseRef(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label className="text-xs mb-1 block">Prepared By (Attorney / Firm)</Label>
-                      <Input placeholder="e.g. Jane Smith, Esq." value={reportAttorney} onChange={e => setReportAttorney(e.target.value)} />
-                    </div>
+                {/* ── MODE TOGGLE ── */}
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Who is this report for?</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setReportMode("personal")}
+                      className={`rounded-lg border p-3 text-left transition-all ${reportMode === "personal" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-muted hover:border-primary/40"}`}
+                    >
+                      <p className="font-semibold text-sm">Myself</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">I am disputing my own credit</p>
+                    </button>
+                    <button
+                      onClick={() => setReportMode("agent")}
+                      className={`rounded-lg border p-3 text-left transition-all ${reportMode === "agent" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-muted hover:border-primary/40"}`}
+                    >
+                      <p className="font-semibold text-sm">My Client</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">I am a Credit Recovery Agent</p>
+                    </button>
                   </div>
                 </div>
 
-                {/* Section toggles */}
+                {/* ── PERSONAL FIELDS ── */}
+                {reportMode === "personal" && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your Details (optional)</p>
+                    <div>
+                      <Label className="text-xs mb-1 block">Your Name</Label>
+                      <Input placeholder="e.g. John Doe" value={reportClientName} onChange={e => setReportClientName(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-xs mb-1 block">Case / File Reference</Label>
+                      <Input placeholder="e.g. CS-2026-0042" value={reportCaseRef} onChange={e => setReportCaseRef(e.target.value)} />
+                    </div>
+                  </div>
+                )}
+
+                {/* ── AGENT FIELDS ── */}
+                {reportMode === "agent" && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Agent & Client Details</p>
+                    <div>
+                      <Label className="text-xs mb-1 block">Client Name</Label>
+                      <Input placeholder="e.g. Jane Doe" value={reportClientName} onChange={e => setReportClientName(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-xs mb-1 block">Case / File Reference</Label>
+                      <Input placeholder="e.g. CS-2026-0042" value={reportCaseRef} onChange={e => setReportCaseRef(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-xs mb-1 block">Credit Recovery Agent / Attorney / Firm</Label>
+                      <Input placeholder="e.g. J. Smith Credit Recovery" value={reportAgentName} onChange={e => setReportAgentName(e.target.value)} />
+                    </div>
+                  </div>
+                )}
+
+                {/* ── SECTIONS ── */}
                 <div className="space-y-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sections to Include</p>
                   <div className="space-y-2.5">
                     {([
-                      ["cover",      "Cover Page (client name, date, case ref)"],
-                      ["summary",    "AI Analysis Summary"],
-                      ["profile",    "Account Profile"],
-                      ["violations", "Identified Legal Violations"],
-                      ["steps",      "Dispute Process Strategy (step list)"],
-                      ["step_detail","Include full step descriptions & legal authorities"],
+                      ["cover",       "Cover Page"],
+                      ["summary",     "AI Analysis Summary"],
+                      ["profile",     "Account Profile"],
+                      ["violations",  "Identified Legal Violations"],
+                      ["steps",       "Dispute Process Strategy (step list)"],
+                      ["step_detail", "Include full step descriptions & legal authorities"],
                     ] as [keyof typeof reportSections, string][]).map(([key, label]) => (
                       <div key={key} className="flex items-start gap-3">
                         <Checkbox
@@ -188,13 +225,15 @@ export default function AccountDetail() {
                           disabled={key === "step_detail" && !reportSections.steps}
                           className="mt-0.5"
                         />
-                        <Label htmlFor={`section-${key}`} className={`text-sm leading-snug cursor-pointer ${key === "step_detail" ? "pl-2 text-muted-foreground" : ""} ${key === "step_detail" && !reportSections.steps ? "opacity-40" : ""}`}>
+                        <Label htmlFor={`section-${key}`} className={`text-sm leading-snug cursor-pointer ${key === "step_detail" ? "pl-3 text-muted-foreground" : ""} ${key === "step_detail" && !reportSections.steps ? "opacity-40" : ""}`}>
                           {label}
                         </Label>
                       </div>
                     ))}
                   </div>
                 </div>
+
+                <p className="text-xs text-muted-foreground">The report opens in a new tab. Use your browser's Print or Save as PDF.</p>
 
                 <Button onClick={openReport} className="w-full" data-testid="button-open-report">
                   <Printer className="mr-2 h-4 w-4" />
