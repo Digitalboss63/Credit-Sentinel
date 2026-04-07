@@ -19,8 +19,91 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight, Lock, CheckCheck, ChevronDown, ChevronUp, Info, Printer } from "lucide-react";
+import { AlertCircle, FileText, CheckCircle2, ChevronLeft, Loader2, ArrowRight, Lock, CheckCheck, ChevronDown, ChevronUp, Info, Printer, Bot, User, Cpu, Send, Zap } from "lucide-react";
 import { useState } from "react";
+
+// ── Step classification ──────────────────────────────────────────────────────
+
+type StepExecutor = "AI" | "AI_PREPARE" | "HUMAN";
+
+interface StepMeta {
+  executor: StepExecutor;
+  docType: string | null;
+  aiAction: string;
+  humanAction: string;
+  badge: string;
+}
+
+function getStepMeta(title: string): StepMeta {
+  const t = title.toLowerCase();
+
+  // AI already completed these via credit report ingestion
+  if (t.includes("forensic") || t.includes("master account registry") || t.includes("pull complete credit") || t.includes("all three bureaus")) {
+    return {
+      executor: "AI",
+      docType: null,
+      aiAction: "Credit Sentinel performed this automatically when your credit report was uploaded and analyzed.",
+      humanAction: "",
+      badge: "AI Auto",
+    };
+  }
+
+  // Notary steps — physically require a licensed notary
+  if (t.includes("notary round 2") || t.includes("round 2") || t.includes("notice of protest")) {
+    return { executor: "HUMAN", docType: null, aiAction: "", badge: "Notary Required",
+      humanAction: "Return to your licensed Notary Public for Round 2 — Notice of Protest. Allow 11 additional days for the creditor to respond." };
+  }
+  if (t.includes("notary round 3") || t.includes("round 3") || t.includes("non-response")) {
+    return { executor: "HUMAN", docType: null, aiAction: "", badge: "Notary Required",
+      humanAction: "Return to your licensed Notary Public for the final Certificate of Non-Response and Protest. This closes the notarial record." };
+  }
+
+  // Document-generation steps — AI prepares, human executes
+  if (t.includes("debt validation") || t.includes("fdcpa")) {
+    return { executor: "AI_PREPARE", docType: "FDCPA Validation Demand", aiAction: "Credit Sentinel will draft your FDCPA Validation Demand letter.", badge: "AI Prepares · You Send",
+      humanAction: "Mail the generated letter via USPS Certified Mail with Return Receipt Requested to the creditor or debt collector." };
+  }
+  if (t.includes("qualified written") || t.includes("qwr")) {
+    return { executor: "AI_PREPARE", docType: "Qualified Written Request", aiAction: "Credit Sentinel will draft your Qualified Written Request.", badge: "AI Prepares · You Send",
+      humanAction: "Mail the generated letter via USPS Certified Mail to the creditor's loss mitigation department." };
+  }
+  if (t.includes("cfpb")) {
+    return { executor: "AI_PREPARE", docType: "CFPB Complaint", aiAction: "Credit Sentinel will draft your CFPB Complaint.", badge: "AI Prepares · You File",
+      humanAction: "File the generated complaint at ConsumerFinance.gov/complaint. Attach any supporting evidence." };
+  }
+  if (t.includes("notice of dispute")) {
+    return { executor: "AI_PREPARE", docType: "Notice of Dispute", aiAction: "Credit Sentinel will draft your Notice of Dispute.", badge: "AI Prepares · You Send",
+      humanAction: "Mail the generated notice via USPS Certified Mail with Return Receipt Requested to all relevant parties." };
+  }
+  if (t.includes("arbitration")) {
+    return { executor: "AI_PREPARE", docType: "Arbitration Demand", aiAction: "Credit Sentinel will draft your Arbitration Demand.", badge: "AI Prepares · You File",
+      humanAction: "File the generated demand with the American Arbitration Association at adr.org and pay the required filing fee." };
+  }
+  if (t.includes("promissory note") || t.includes("tender")) {
+    return { executor: "AI_PREPARE", docType: "Private Promissory Note", aiAction: "Credit Sentinel will draft your Private Promissory Note.", badge: "AI Prepares · You Sign",
+      humanAction: "Sign the generated promissory note, have it notarized, then present it to the creditor via certified mail." };
+  }
+  if (t.includes("dishonor") || t.includes("notary round 1") || t.includes("round 1")) {
+    return { executor: "AI_PREPARE", docType: "Notice of Dishonor", aiAction: "Credit Sentinel will draft your Notice of Dishonor.", badge: "AI Prepares · Notary Presents",
+      humanAction: "Take the generated Notice of Dishonor to a licensed Notary Public. The notary presents it to the creditor and certifies dishonor. Allow 11 days for a response." };
+  }
+  if (t.includes("fcra bureau") || t.includes("bureau dispute") || t.includes("credit bureau")) {
+    return { executor: "AI_PREPARE", docType: "FCRA Bureau Dispute", aiAction: "Credit Sentinel will draft your FCRA Bureau Dispute letters.", badge: "AI Prepares · You Send",
+      humanAction: "Mail the generated letters via USPS Certified Mail to Equifax, Experian, and TransUnion individually." };
+  }
+  if (t.includes("irs") || t.includes("administrative remedy")) {
+    return { executor: "HUMAN", docType: null, aiAction: "", badge: "Licensed Counsel Required",
+      humanAction: "Consult a licensed tax professional or attorney before filing any IRS administrative remedy. This step requires specialized legal guidance." };
+  }
+  if (t.includes("tila") || t.includes("rescission")) {
+    return { executor: "AI_PREPARE", docType: "TILA Rescission Notice", aiAction: "Credit Sentinel will draft your TILA Rescission Notice.", badge: "AI Prepares · You Send",
+      humanAction: "Mail the generated rescission notice via USPS Certified Mail to the creditor within the statutory deadline." };
+  }
+
+  // Default: AI_PREPARE if we can pick a reasonable doc type, otherwise HUMAN
+  return { executor: "HUMAN", docType: null, aiAction: "", badge: "You Act",
+    humanAction: "Complete this step manually. Mark as Done when you have fully executed it." };
+}
 
 export default function AccountDetail() {
   const { id } = useParams();
@@ -32,6 +115,16 @@ export default function AccountDetail() {
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [markingId, setMarkingId] = useState<number | null>(null);
+  const [aiMode, setAiMode] = useState<"manual" | "ai">(() => {
+    try { return (localStorage.getItem("cs_dispute_mode") as "manual" | "ai") || "ai"; } catch { return "ai"; }
+  });
+  const [aiPreparing, setAiPreparing] = useState(false);
+  const [aiPreparedStep, setAiPreparedStep] = useState<number | null>(null);
+
+  function toggleAiMode(mode: "manual" | "ai") {
+    setAiMode(mode);
+    try { localStorage.setItem("cs_dispute_mode", mode); } catch {}
+  }
 
   // Report config
   const [reportMode, setReportMode] = useState<"personal" | "agent">("personal");
@@ -81,6 +174,21 @@ export default function AccountDetail() {
       onError: (err) => {
         toast({ variant: "destructive", title: "Error", description: err.error || "Failed to complete step" });
         setMarkingId(null);
+      }
+    });
+  };
+
+  const handleAiPrepare = (stepId: number, stepDocType: string) => {
+    setAiPreparing(true);
+    generateDoc.mutate({ data: { accountId, documentType: stepDocType } }, {
+      onSuccess: () => {
+        setAiPreparing(false);
+        setAiPreparedStep(stepId);
+        toast({ title: "Document prepared by AI", description: `${stepDocType} is ready in your Documents library.` });
+      },
+      onError: (err) => {
+        setAiPreparing(false);
+        toast({ variant: "destructive", title: "Error", description: err.error || "Failed to prepare document" });
       }
     });
   };
@@ -341,17 +449,40 @@ export default function AccountDetail() {
         <div className="md:col-span-2">
           <Card className="h-full">
             <CardHeader className="border-b">
-              <div className="flex items-start justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
                   <CardTitle>Dispute Process Strategy</CardTitle>
-                  <CardDescription className="mt-1">Work through each step in order. Click "Mark as Done" when you have completed a step — the next step will then become active.</CardDescription>
+                  <CardDescription className="mt-1">
+                    {aiMode === "ai"
+                      ? "AI Auto mode: Credit Sentinel handles every step it can. You only act when physical action is required."
+                      : "Manual mode: You decide when each step is done and mark it complete yourself."}
+                  </CardDescription>
                 </div>
-                {allSteps.length > 0 && (
-                  <div className="text-right shrink-0 ml-4">
-                    <p className="text-sm font-semibold text-primary">{completedSteps.length} / {allSteps.length} done</p>
-                    <p className="text-xs text-muted-foreground">{progressPct}% complete</p>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  {allSteps.length > 0 && (
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-primary">{completedSteps.length} / {allSteps.length} done</p>
+                      <p className="text-xs text-muted-foreground">{progressPct}% complete</p>
+                    </div>
+                  )}
+                  {/* Mode toggle */}
+                  <div className="flex items-center rounded-lg border border-border overflow-hidden text-xs font-semibold">
+                    <button
+                      onClick={() => toggleAiMode("ai")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 transition-colors ${aiMode === "ai" ? "bg-primary text-white" : "bg-white text-muted-foreground hover:bg-muted"}`}
+                    >
+                      <Bot className="h-3 w-3" />
+                      AI Auto
+                    </button>
+                    <button
+                      onClick={() => toggleAiMode("manual")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 transition-colors ${aiMode === "manual" ? "bg-primary text-white" : "bg-white text-muted-foreground hover:bg-muted"}`}
+                    >
+                      <User className="h-3 w-3" />
+                      Manual
+                    </button>
                   </div>
-                )}
+                </div>
               </div>
               {allSteps.length > 0 && (
                 <Progress value={progressPct} className="mt-3 h-2" />
@@ -379,71 +510,219 @@ export default function AccountDetail() {
                   {progressPct < 100 && (
                     <div className="flex items-start gap-3 bg-primary/5 border border-primary/15 rounded-lg p-3 text-sm text-primary/80">
                       <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-                      <span>Steps must be completed <strong>in order</strong>. Only your current step is active. When you finish it, click <strong>Mark as Done</strong> and the next step unlocks automatically.</span>
+                      {aiMode === "ai"
+                        ? <span>Steps run in order. Credit Sentinel auto-handles AI steps. For steps requiring your action, follow the instructions below, then click <strong>Mark as Done</strong>.</span>
+                        : <span>Steps must be completed <strong>in order</strong>. When you finish a step, click <strong>Mark as Done</strong> and the next step unlocks automatically.</span>
+                      }
                     </div>
                   )}
 
                   {/* ── CURRENT ACTIVE STEP ── */}
-                  {currentStep && (
-                    <div className="space-y-2">
-                      <p className="text-xs font-bold uppercase tracking-widest text-primary/60">Current Step — Do This Now</p>
-                      <div className="rounded-xl border-2 border-primary bg-primary/5 p-5 shadow-md relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1.5 h-full bg-primary rounded-l-xl" />
-                        <div className="pl-3 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <p className="text-xs font-mono text-primary/60 mb-1">{currentStep.phaseName}</p>
-                              <h4 className="font-bold text-foreground text-base leading-snug">
-                                Step {currentStep.stepNumber}. {currentStep.title}
-                              </h4>
+                  {currentStep && (() => {
+                    const meta = getStepMeta(currentStep.title);
+                    const isPrepared = aiPreparedStep === currentStep.id;
+                    return (
+                      <div className="space-y-2">
+                        <p className="text-xs font-bold uppercase tracking-widest text-primary/60">Current Step — Do This Now</p>
+                        <div className="rounded-xl border-2 border-primary bg-primary/5 p-5 shadow-md relative overflow-hidden">
+                          <div className="absolute top-0 left-0 w-1.5 h-full bg-primary rounded-l-xl" />
+                          <div className="pl-3 space-y-3">
+
+                            {/* Header row */}
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="text-xs font-mono text-primary/60 mb-1">{currentStep.phaseName}</p>
+                                <h4 className="font-bold text-foreground text-base leading-snug">
+                                  Step {currentStep.stepNumber}. {currentStep.title}
+                                </h4>
+                              </div>
+                              <div className="flex flex-col items-end gap-1">
+                                <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">Active</Badge>
+                                {aiMode === "ai" && (
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 whitespace-nowrap
+                                    ${meta.executor === "AI" ? "bg-blue-50 text-blue-700 border-blue-200"
+                                    : meta.executor === "AI_PREPARE" ? "bg-violet-50 text-violet-700 border-violet-200"
+                                    : "bg-amber-50 text-amber-700 border-amber-200"}`}
+                                  >
+                                    {meta.badge}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">Active</Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground leading-relaxed">{currentStep.description}</p>
-                          <div className="text-xs font-mono text-primary/70 bg-white border border-primary/10 inline-block px-2 py-1 rounded">
-                            Authority: {currentStep.legalAuthority}
-                          </div>
-                          <div className="pt-1">
-                            <Button
-                              size="sm"
-                              onClick={() => handleCompleteStep(currentStep.id)}
-                              disabled={markingId === currentStep.id}
-                              data-testid={`checkbox-step-${currentStep.id}`}
-                              className="bg-green-600 hover:bg-green-700 text-white"
-                            >
-                              {markingId === currentStep.id
-                                ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
-                                : <><CheckCircle2 className="mr-2 h-3 w-3" />Mark as Done</>
-                              }
-                            </Button>
-                            <p className="text-xs text-muted-foreground mt-2">Only click once you have fully completed this step.</p>
+
+                            {/* Description */}
+                            <p className="text-sm text-muted-foreground leading-relaxed">{currentStep.description}</p>
+
+                            {/* Legal authority */}
+                            <div className="text-xs font-mono text-primary/70 bg-white border border-primary/10 inline-block px-2 py-1 rounded">
+                              Authority: {currentStep.legalAuthority}
+                            </div>
+
+                            {/* ── AI AUTO MODE ACTIONS ── */}
+                            {aiMode === "ai" && (
+                              <div className="pt-2 space-y-3">
+
+                                {/* AI executor — app already did this */}
+                                {meta.executor === "AI" && (
+                                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-2">
+                                    <div className="flex items-center gap-2 text-blue-800 text-sm font-semibold">
+                                      <Bot className="h-4 w-4" />
+                                      AI Has Already Completed This
+                                    </div>
+                                    <p className="text-xs text-blue-700">{meta.aiAction}</p>
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleCompleteStep(currentStep.id)}
+                                      disabled={markingId === currentStep.id}
+                                      data-testid={`checkbox-step-${currentStep.id}`}
+                                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                                    >
+                                      {markingId === currentStep.id
+                                        ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+                                        : <><CheckCircle2 className="mr-2 h-3 w-3" />Confirm &amp; Advance</>
+                                      }
+                                    </Button>
+                                  </div>
+                                )}
+
+                                {/* AI_PREPARE — AI generates, human sends */}
+                                {meta.executor === "AI_PREPARE" && (
+                                  <div className="space-y-2">
+                                    <div className="bg-violet-50 border border-violet-200 rounded-lg p-3 space-y-2">
+                                      <div className="flex items-center gap-2 text-violet-800 text-sm font-semibold">
+                                        <Zap className="h-4 w-4" />
+                                        AI Prepares &mdash; You Execute
+                                      </div>
+                                      <p className="text-xs text-violet-700">{meta.aiAction}</p>
+                                      {!isPrepared ? (
+                                        <Button
+                                          size="sm"
+                                          onClick={() => handleAiPrepare(currentStep.id, meta.docType!)}
+                                          disabled={aiPreparing}
+                                          className="bg-violet-700 hover:bg-violet-800 text-white"
+                                        >
+                                          {aiPreparing
+                                            ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Generating...</>
+                                            : <><Bot className="mr-2 h-3 w-3" />Generate {meta.docType}</>
+                                          }
+                                        </Button>
+                                      ) : (
+                                        <div className="flex items-center gap-2 text-green-700 text-xs font-semibold">
+                                          <CheckCircle2 className="h-4 w-4" />
+                                          {meta.docType} prepared — see Documents tab
+                                        </div>
+                                      )}
+                                    </div>
+                                    {isPrepared && (
+                                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
+                                        <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold">
+                                          <Send className="h-4 w-4" />
+                                          Your Action Required
+                                        </div>
+                                        <p className="text-xs text-amber-800">{meta.humanAction}</p>
+                                        <Button
+                                          size="sm"
+                                          onClick={() => handleCompleteStep(currentStep.id)}
+                                          disabled={markingId === currentStep.id}
+                                          data-testid={`checkbox-step-${currentStep.id}`}
+                                          className="bg-green-600 hover:bg-green-700 text-white"
+                                        >
+                                          {markingId === currentStep.id
+                                            ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+                                            : <><CheckCircle2 className="mr-2 h-3 w-3" />I've Done This — Mark as Done</>
+                                          }
+                                        </Button>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* HUMAN — physical action required */}
+                                {meta.executor === "HUMAN" && (
+                                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
+                                    <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold">
+                                      <User className="h-4 w-4" />
+                                      Action Required: You
+                                    </div>
+                                    <p className="text-xs text-amber-800">{meta.humanAction}</p>
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleCompleteStep(currentStep.id)}
+                                      disabled={markingId === currentStep.id}
+                                      data-testid={`checkbox-step-${currentStep.id}`}
+                                      className="bg-green-600 hover:bg-green-700 text-white"
+                                    >
+                                      {markingId === currentStep.id
+                                        ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+                                        : <><CheckCircle2 className="mr-2 h-3 w-3" />Mark as Done</>
+                                      }
+                                    </Button>
+                                  </div>
+                                )}
+
+                              </div>
+                            )}
+
+                            {/* ── MANUAL MODE ACTIONS ── */}
+                            {aiMode === "manual" && (
+                              <div className="pt-1">
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleCompleteStep(currentStep.id)}
+                                  disabled={markingId === currentStep.id}
+                                  data-testid={`checkbox-step-${currentStep.id}`}
+                                  className="bg-green-600 hover:bg-green-700 text-white"
+                                >
+                                  {markingId === currentStep.id
+                                    ? <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+                                    : <><CheckCircle2 className="mr-2 h-3 w-3" />Mark as Done</>
+                                  }
+                                </Button>
+                                <p className="text-xs text-muted-foreground mt-2">Only click once you have fully completed this step.</p>
+                              </div>
+                            )}
+
                           </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* ── UPCOMING STEPS ── */}
                   {upcomingSteps.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/60">Upcoming Steps — Locked Until Prior Step is Done</p>
                       <div className="space-y-2">
-                        {upcomingSteps.map((step, idx) => (
-                          <div key={step.id} className={`rounded-lg border p-4 bg-muted/30 ${idx === 0 ? 'opacity-70' : 'opacity-40'}`}>
-                            <div className="flex items-start gap-3">
-                              <Lock className="h-4 w-4 text-muted-foreground/50 mt-0.5 shrink-0" />
-                              <div className="space-y-1">
-                                <p className="text-xs font-mono text-muted-foreground/60">{step.phaseName}</p>
-                                <h4 className="font-semibold text-muted-foreground text-sm">
-                                  Step {step.stepNumber}. {step.title}
-                                </h4>
-                                {idx === 0 && (
-                                  <p className="text-xs text-muted-foreground">{step.description}</p>
-                                )}
+                        {upcomingSteps.map((step, idx) => {
+                          const meta = getStepMeta(step.title);
+                          return (
+                            <div key={step.id} className={`rounded-lg border p-4 bg-muted/30 ${idx === 0 ? 'opacity-70' : 'opacity-40'}`}>
+                              <div className="flex items-start gap-3">
+                                <Lock className="h-4 w-4 text-muted-foreground/50 mt-0.5 shrink-0" />
+                                <div className="flex-1 space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-mono text-muted-foreground/60">{step.phaseName}</p>
+                                    {aiMode === "ai" && (
+                                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap
+                                        ${meta.executor === "AI" ? "bg-blue-50 text-blue-600 border-blue-200"
+                                        : meta.executor === "AI_PREPARE" ? "bg-violet-50 text-violet-600 border-violet-200"
+                                        : "bg-amber-50 text-amber-600 border-amber-200"}`}
+                                      >
+                                        {meta.badge}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h4 className="font-semibold text-muted-foreground text-sm">
+                                    Step {step.stepNumber}. {step.title}
+                                  </h4>
+                                  {idx === 0 && (
+                                    <p className="text-xs text-muted-foreground">{step.description}</p>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
