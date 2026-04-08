@@ -48,3 +48,9 @@ id = "cwgyTjnFPXF9vDOoltpFe"
 uri = "file://handoff/DETENTION_MODULE_EXTRACTION_HANDOFF.md"
 type = "text"
 title = "Detention Module — Extraction Handoff"
+
+[[outputs]]
+id = "9ozxFXZAbPUpTnqcAaYaU"
+uri = "file://handoff/CREDIT_SENTINEL_FULL_HANDOFF_APR8_2026.md"
+type = "text"
+title = "Credit Sentinel — Full App Handoff (April 8, 2026)"
