@@ -42,3 +42,9 @@ id = "IgxUj6VcFsRPV7X0droPB"
 uri = "file://handoff/SECURITY_AUDIT.md"
 type = "text"
 title = "Security Audit — Controls & Test Results"
+
+[[outputs]]
+id = "cwgyTjnFPXF9vDOoltpFe"
+uri = "file://handoff/DETENTION_MODULE_EXTRACTION_HANDOFF.md"
+type = "text"
+title = "Detention Module — Extraction Handoff"
