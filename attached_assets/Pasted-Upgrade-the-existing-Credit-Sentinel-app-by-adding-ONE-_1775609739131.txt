@@ -1,0 +1,319 @@
+Upgrade the existing Credit Sentinel app by adding ONE new standalone module called:
+
+Detention / No Trial Date Response
+
+IMPORTANT PRODUCT BOUNDARY:
+Credit Sentinel remains a standalone app.
+Do not merge unrelated products into it.
+Do not redesign the app into a giant multi-system platform.
+This task is only to add a new module inside the existing app.
+
+BOOK RELATIONSHIP:
+The companion book is separate from the app.
+The book teaches the principles and uses QR codes to send users into this new module.
+The app facilitates the workflow actions described in the book.
+
+CORE PURPOSE OF THIS NEW MODULE:
+Help a person who is being held in jail without a trial date, without movement in their case, or whose family is trying to help from outside.
+
+This module must be simple, low-literacy friendly, and ready for real-world use by:
+- detainees
+- family members
+- jailhouse lawyers
+- non-attorneys
+
+CORE RULE:
+Enter the person’s information once, reuse it across all letters, and generate ready-to-mail documents instantly.
+
+--------------------------------------------------
+MODULE NAME
+--------------------------------------------------
+
+Detention / No Trial Date Response
+
+--------------------------------------------------
+WHAT THIS MODULE MUST HANDLE
+--------------------------------------------------
+
+Use cases:
+- no trial date
+- no court movement
+- held too long
+- family trying to get information
+- requesting jail records
+- requesting court records
+- documenting discrepancies after release
+- building proof packet
+
+--------------------------------------------------
+MASTER MODULE INTAKE
+--------------------------------------------------
+
+Fields:
+- detainee_full_name
+- mailing_address
+- city
+- state
+- zip
+- facility_name
+- facility_address
+- county
+- state_of_case
+- booking_date
+- release_date (optional)
+- days_held (auto-calculate if possible)
+- case_number (optional)
+- charges (optional)
+- court_name (optional)
+- clerk_address (optional)
+
+Support outside helper fields:
+- sender_role (detainee | family_support | jailhouse_lawyer_support)
+- supporter_name
+- supporter_address
+- supporter_phone
+- relationship_to_detainee
+
+RULE:
+If field already exists, auto-fill it.
+Ask only for missing fields required to generate the selected document.
+
+--------------------------------------------------
+USER PATHS
+--------------------------------------------------
+
+Create TWO simple paths inside this module:
+
+1. INSIDE PATH
+For the person in jail
+
+2. OUTSIDE PATH
+For family, support person, or jailhouse lawyer helping from outside
+
+--------------------------------------------------
+INSIDE PATH UX
+--------------------------------------------------
+
+Screen 1:
+Simple buttons:
+- I do not have a trial date
+- I have been here too long
+- I do not know my charges
+- I need help now
+
+Screen 2:
+Confirm or fill detainee information
+
+Screen 3:
+Choose document:
+- Notice I Am Being Held
+- Request for Case Information
+- Simple Habeas Request
+- Follow-Up Notice
+
+Screen 4:
+Generate simple mail-ready letter
+
+--------------------------------------------------
+OUTSIDE PATH UX
+--------------------------------------------------
+
+Screen 1:
+Who are you helping?
+- myself
+- family member
+- someone else
+
+Screen 2:
+Enter or confirm detainee information
+
+Screen 3:
+Choose document:
+- Family Request for Case Information
+- Family Notice of Continued Detention
+- Jail Records Request
+- Court Records Request
+- State Complaint
+- Federal Complaint
+
+Screen 4:
+Generate simple mail-ready letter
+
+--------------------------------------------------
+REQUIRED DOCUMENT TEMPLATES
+--------------------------------------------------
+
+Inside:
+- detention_notice
+- case_info_request
+- habeas_simple
+- detention_followup
+
+Outside:
+- family_case_info_request
+- family_detention_notice
+- family_records_request_jail
+- family_records_request_court
+- family_state_complaint
+- family_federal_complaint
+
+After release:
+- records_request_jail
+- records_request_court
+- discrepancy_report
+
+--------------------------------------------------
+TEMPLATE RULES
+--------------------------------------------------
+
+All letters must:
+- use simple language
+- use short sentences
+- avoid legal jargon
+- look like real letters
+- include date, recipient, subject, body, and signature
+- be fully auto-filled
+- be ready to print and mail
+
+This module is for non-attorneys and low-literacy users.
+Keep it plain and usable.
+
+--------------------------------------------------
+MAIL TRACKING
+--------------------------------------------------
+
+After generating any document, show:
+Log This as Sent
+
+Capture:
+- date_sent
+- delivery_method (mail | certified | hand | given to staff)
+- tracking_number (optional)
+- status
+
+Statuses:
+- sent
+- delivered
+- no response
+- responded
+
+--------------------------------------------------
+TIMELINE
+--------------------------------------------------
+
+Each action must create a timeline entry.
+
+Examples:
+- booked on [date]
+- detention notice created
+- case info request sent
+- no response by [date]
+- records request sent
+
+Timeline must be visible inside the case.
+
+--------------------------------------------------
+EVIDENCE PACKET GENERATOR
+--------------------------------------------------
+
+Add button:
+Generate Evidence Packet
+
+Packet must include:
+1. cover page
+2. short case summary
+3. timeline
+4. documents sent
+5. delivery proof
+6. responses / non-responses
+7. supporting records
+8. discrepancy notes
+9. exhibit list
+
+Support packet types:
+- detention packet
+- complaint packet
+- full packet
+
+Export as printable PDF.
+
+--------------------------------------------------
+NEXT ACTION ENGINE
+--------------------------------------------------
+
+The module must always show the next recommended step.
+
+Examples:
+- Send follow-up notice
+- Request records
+- Generate complaint
+- Build evidence packet
+
+Rules:
+- after sending a document, create a response deadline
+- if deadline passes with no response, suggest the next document
+- if repeated non-response, suggest escalation
+- after release, suggest records requests and discrepancy review
+
+UI panel:
+Next Step
+
+--------------------------------------------------
+PATTERN FLAG
+--------------------------------------------------
+
+If user enters:
+- long detention
+- no trial date
+- repeated delay
+
+Set:
+pattern_flag = true
+
+Then recommend:
+- complaint document
+- evidence packet
+
+--------------------------------------------------
+BOOK INTEGRATION
+--------------------------------------------------
+
+This module supports a separate companion book.
+
+The book is not part of the app build.
+But the app must support QR deep links from the book.
+
+Add routes for QR use:
+- /detention
+- /detention/inside
+- /detention/outside
+- /detention/generate?doc=DETENTION_NOTICE
+- /detention/generate?doc=CASE_REQUEST
+- /detention/generate?doc=HABEAS_SIMPLE
+- /detention/generate?doc=DETENTION_FOLLOWUP
+- /detention/generate?doc=FAMILY_CASE_REQUEST
+- /detention/generate?doc=FAMILY_DETENTION_NOTICE
+- /detention/generate?doc=FAMILY_RECORDS_JAIL
+- /detention/generate?doc=FAMILY_RECORDS_COURT
+- /detention/generate?doc=FAMILY_STATE_COMPLAINT
+- /detention/generate?doc=FAMILY_FEDERAL_COMPLAINT
+- /detention/packet
+- /detention/next-step
+
+--------------------------------------------------
+SUCCESS CRITERIA
+--------------------------------------------------
+
+This upgrade is successful if a user can:
+
+1. open the new Detention / No Trial Date Response module
+2. enter detainee info once
+3. choose a simple problem
+4. generate the correct letter instantly
+5. log it as sent
+6. track the response timeline
+7. generate an evidence packet
+8. know what to do next
+
+Do not turn this into a giant all-in-one platform.
+Keep the module clean, separate, simple, and tightly integrated into the existing Credit Sentinel app.

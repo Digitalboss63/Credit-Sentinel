@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Upload, Users, FileText, LogOut, Settings } from "lucide-react";
+import { LayoutDashboard, Upload, Users, FileText, LogOut, Settings, Shield } from "lucide-react";
 import { useClerk, useUser } from "@clerk/react";
 import { Button } from "./ui/button";
 import {
@@ -24,6 +24,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: "Upload Report", href: "/upload", icon: Upload },
     { name: "Accounts", href: "/accounts", icon: Users },
     { name: "Documents", href: "/documents", icon: FileText },
+    { name: "Detention Response", href: "/detention", icon: Shield },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 

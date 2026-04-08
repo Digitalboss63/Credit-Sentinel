@@ -11,3 +11,7 @@ export * from "./businessViolations";
 export * from "./businessProcessSteps";
 export * from "./businessDocuments";
 export * from "./agentProfiles";
+export * from "./detentionCases";
+export * from "./detentionDocuments";
+export * from "./detentionMailLogs";
+export * from "./detentionTimeline";

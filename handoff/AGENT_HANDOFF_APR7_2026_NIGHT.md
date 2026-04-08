@@ -71,6 +71,56 @@
 
 ---
 
+## 2b. DETENTION RESPONSE MODULE (COMPLETE — April 8, 2026)
+
+### Module Location
+- Sidebar: "Detention Response" (Shield icon) → `/detention`
+- All routes: `/detention`, `/detention/new`, `/detention/:id`
+- QR deep links: `/detention/generate?doc=DETENTION_NOTICE` etc. (book integration — route in place)
+
+### Database Tables (pushed to production DB)
+- `detention_cases` — full case record with all intake fields + `pattern_flag` + `days_held` auto-calc
+- `detention_documents` — generated documents per case
+- `detention_mail_logs` — mail tracking per letter
+- `detention_timeline` — auto-created event log per case
+
+### API Routes (`/api/detention/...`)
+- `GET/POST /detention/cases` — list / create
+- `GET/PUT/DELETE /detention/cases/:id` — single case
+- `GET /detention/cases/:id/documents` — list documents
+- `POST /detention/cases/:id/documents/generate` — AI letter generation (OpenAI)
+- `GET /detention/documents/:id/download/pdf` — PDF download
+- `GET/POST /detention/cases/:id/mail-logs` — log letters as sent
+- `PATCH /detention/mail-logs/:id/status` — update response status
+- `GET /detention/cases/:id/timeline` — case timeline
+- `GET /detention/cases/:id/next-step` — intelligent next action
+- `GET /detention/cases/:id/evidence-packet?type=` — PDF evidence packet
+
+### Document Templates (13 total — all AI-generated, plain language)
+Inside path: `detention_notice`, `case_info_request`, `habeas_simple`, `detention_followup`
+Outside path: `family_case_info_request`, `family_detention_notice`, `family_records_request_jail`, `family_records_request_court`, `family_state_complaint`, `family_federal_complaint`
+Post-release: `records_request_jail`, `records_request_court`, `discrepancy_report`
+
+### Key Features Built
+- 3-step intake wizard (inside/outside path selector → detainee info → sender info)
+- Pattern flag auto-detection (held 30+ days, no case number = pattern_flag = true)
+- Next Action engine — always tells user what to do next based on case state
+- Mail tracking with status updates (sent / delivered / no response / responded)
+- Auto timeline for every action (booking, doc generated, letter sent, response received)
+- Evidence Packet PDF (detention / complaint / full) — cover + timeline + mail log + exhibit list
+- All letters auto-fill from case data, include Mailing Record block for certified mail
+- "Log as Sent" button on every generated document
+
+### File Locations
+- `artifacts/api-server/src/routes/detention.ts` — all API routes
+- `artifacts/api-server/src/lib/detention-document-generator.ts` — OpenAI doc generator
+- `artifacts/credit-analysis/src/pages/detention/index.tsx` — case list
+- `artifacts/credit-analysis/src/pages/detention/new.tsx` — intake wizard
+- `artifacts/credit-analysis/src/pages/detention/[id].tsx` — case detail (docs/mail/timeline)
+- `lib/db/src/schema/detentionCases.ts` etc. — 4 new schema files
+
+---
+
 ## 3. WHAT IS PENDING — NEXT PHASES
 
 ### A. QWR Draft vs Final — NOT YET IMPLEMENTED

@@ -7,6 +7,7 @@ import documentsRouter from "./documents.js";
 import adminRouter from "./admin.js";
 import settingsRouter from "./settings.js";
 import volumesRouter from "./volumes.js";
+import detentionRouter from "./detention.js";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(documentsRouter);
 router.use(adminRouter);
 router.use(settingsRouter);
 router.use(volumesRouter);
+router.use(detentionRouter);
 
 export default router;

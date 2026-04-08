@@ -17,6 +17,9 @@ import DocumentsList from "@/pages/documents/index";
 import SettingsPage from "@/pages/settings";
 import HomePage from "@/pages/home";
 import PricingPage from "@/pages/pricing";
+import DetentionCaseList from "@/pages/detention/index";
+import NewDetentionCase from "@/pages/detention/new";
+import DetentionCaseDetail from "@/pages/detention/[id]";
 
 import AdminLogin from "@/pages/admin/login";
 import AdminDashboard from "@/pages/admin/index";
@@ -104,6 +107,9 @@ function DashboardRoute() {
             <Route path="/questionnaire/:id" component={Questionnaire} />
             <Route path="/documents" component={DocumentsList} />
             <Route path="/settings" component={SettingsPage} />
+            <Route path="/detention" component={DetentionCaseList} />
+            <Route path="/detention/new" component={NewDetentionCase} />
+            <Route path="/detention/:id" component={DetentionCaseDetail} />
             <Route component={NotFound} />
           </Switch>
         </Layout>
