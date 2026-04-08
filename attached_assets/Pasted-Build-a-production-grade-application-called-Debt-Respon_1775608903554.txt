@@ -1,0 +1,510 @@
+Build a production-grade application called “Debt Response System” that automates document generation, detention response, court response, family support, mail tracking, evidence packet creation, next-action guidance, and multi-case management.
+
+This system must be simple to use, low-literacy friendly, and designed for real-world use by people under stress, jailhouse lawyers, family members, and support people who are not attorneys.
+
+CORE PRINCIPLE:
+Enter information once → reuse it everywhere → generate ready-to-mail documents instantly → track everything → build proof → tell the user what to do next.
+
+DO NOT overcomplicate UX.
+DO NOT mix modules together.
+DO NOT require long forms when the data already exists.
+DO keep modules separate for clarity and simplicity.
+
+--------------------------------------------------
+GLOBAL MODULES (KEEP SEPARATE)
+--------------------------------------------------
+
+Create 5 top-level modules:
+
+1. Credit / Reporting
+2. Creditor / Debt
+3. Business Credit
+4. Court Response
+5. Detention / Jail Response (highest priority)
+
+Each module must have its own workflow, screens, templates, and logic, but all must share a unified master profile and case system.
+
+--------------------------------------------------
+MASTER INTAKE PROFILE
+--------------------------------------------------
+
+Create one shared intake profile used across all modules.
+
+Fields:
+- full_name
+- mailing_address
+- city
+- state
+- zip
+- facility_name
+- facility_address
+- county
+- state_of_case
+- booking_date
+- release_date
+- days_held (auto-calculated)
+- case_number
+- charges
+- court_name
+- clerk_address
+- attorney_name
+
+Support outside-helper fields:
+- sender_role (detainee | family_support | jailhouse_lawyer_support)
+- supporter_name
+- supporter_address
+- supporter_phone
+- relationship_to_detainee
+
+RULE:
+If data exists → auto-fill everywhere.
+If data is missing → ask only for the missing field.
+
+--------------------------------------------------
+DETENTION / JAIL RESPONSE MODULE
+--------------------------------------------------
+
+This is the highest-value and highest-priority module.
+
+It must support TWO separate paths:
+
+1. Inside Path (person in jail)
+2. Outside Path (family / support / jailhouse lawyer)
+
+UX must be extremely simple:
+- large buttons
+- short text
+- minimal steps
+- plain language
+- no legal jargon
+- clear “what happens next”
+
+INSIDE FLOW:
+Screen 1:
+“What is happening?”
+Buttons:
+- I don’t have a court date
+- I’ve been here too long
+- I don’t know my charges
+- I need help now
+
+Screen 2:
+Confirm profile (auto-filled)
+
+Screen 3:
+Select action:
+- Notice I am being held
+- Request case information
+- Habeas request
+- Follow-up notice
+
+Screen 4:
+Generate document (large font, simple, ready to print)
+
+OUTSIDE FLOW:
+Screen 1:
+“Who are you helping?”
+- Myself
+- Family member
+- Someone else
+
+Screen 2:
+Enter or confirm detainee info
+
+Screen 3:
+Select action:
+- Request case information
+- Notice of continued detention
+- Request jail records
+- Request court records
+- File state complaint
+- File federal complaint
+
+Screen 4:
+Generate document (auto-filled, ready to mail)
+
+REQUIRED DOCUMENTS:
+
+Inside:
+- detention_notice
+- case_info_request
+- habeas_simple
+- detention_followup
+
+Outside:
+- family_case_info_request
+- family_detention_notice
+- family_records_request_jail
+- family_records_request_court
+- family_state_complaint
+- family_federal_complaint
+
+After release:
+- records_request_jail
+- records_request_court
+- discrepancy_report
+
+--------------------------------------------------
+TEMPLATE RULES
+--------------------------------------------------
+
+All documents must:
+- use plain language at about a 6th-grade reading level
+- use short sentences
+- avoid legal jargon unless absolutely necessary
+- be formatted like real letters
+- include date, recipient, subject/re line, body, signature
+- be fully auto-filled
+- be ready to print and mail with no edits required
+
+This system is for real-world use by non-lawyers.
+Documents must feel usable immediately.
+
+--------------------------------------------------
+COURT RESPONSE MODULE
+--------------------------------------------------
+
+Keep this separate from the detention module but connected by shared case data.
+
+Support uploads and intake for:
+- summons
+- complaint / petition
+- motion
+- docket sheet
+- judgment
+- proof of service
+- garnishment notice
+- levy notice
+- court collection notice
+
+Extract:
+- court name
+- case number
+- plaintiff
+- defendant
+- attorney name
+- attorney address
+- filing date
+- service date
+- hearing date
+- judgment date
+- deadlines
+- amount sought
+- amount awarded
+- method of service
+- procedural posture:
+  - pre_judgment
+  - post_judgment
+  - enforcement
+  - unknown
+
+Support generation of:
+- court intake summary
+- case chronology
+- service review worksheet
+- judgment review worksheet
+- motion support outline
+- exhibit packet organizer
+
+Focus on:
+- deadlines
+- service gaps
+- missing court activity
+- procedural defects
+- record organization
+
+Do not rely on unsupported legal shortcuts.
+If constitutional issues appear, frame them only through:
+- due process
+- notice
+- service
+- equal protection
+- evidentiary defects
+when supported by facts.
+
+--------------------------------------------------
+CREDIT / REPORTING MODULE
+--------------------------------------------------
+
+Support:
+- credit bureau disputes
+- furnisher disputes
+- specialty CRA / data broker disputes
+- disclosure requests
+- method/source verification
+- deletion demands
+
+Entity classification:
+- original creditor
+- debt collector
+- furnisher
+- credit bureau
+- specialty CRA / data broker
+- business credit reporting entity
+- unknown
+
+--------------------------------------------------
+CREDITOR / DEBT MODULE
+--------------------------------------------------
+
+Support:
+- Notice of Dispute
+- Debt Validation Request
+- Demand for Full Accounting
+- Conditional Acceptance for Value (CAFV)
+- Notice of Fault and Opportunity to Cure
+- Notice of Default / Dishonor
+- Notice of Arbitration
+- TILA Disclosure Demand
+- Follow-up Nonresponse Notice
+
+--------------------------------------------------
+BUSINESS CREDIT MODULE
+--------------------------------------------------
+
+Support:
+- business profile correction
+- business tradeline dispute
+- business data update request
+
+Support entities like D&B and similar commercial reporting systems.
+
+--------------------------------------------------
+EXTRACTION-FIRST RULE
+--------------------------------------------------
+
+For uploaded reports, letters, statements, notices, court documents, or similar records:
+
+Always do this sequence:
+1. extract usable information
+2. organize extracted data
+3. identify only missing fields needed
+4. ask only the minimum necessary questions
+5. generate the final document
+
+Never ask for information already visible in the uploaded file.
+
+--------------------------------------------------
+MAIL TRACKING + PROOF SYSTEM
+--------------------------------------------------
+
+Every generated document must be loggable as sent.
+
+Required fields:
+- document_id
+- doc_type
+- recipient
+- address
+- date_created
+- date_sent
+- delivery_method
+- tracking_number
+- status
+
+Delivery methods:
+- regular mail
+- certified mail
+- hand delivered
+- given to staff
+
+Statuses:
+- sent
+- delivered
+- no response
+- responded
+
+After every generated document, show button:
+“Log This as Sent”
+
+Keep mail logging simple and fast.
+
+--------------------------------------------------
+TIMELINE SYSTEM
+--------------------------------------------------
+
+Every action becomes a timeline event.
+
+Examples:
+- Jan 1 — Notice sent
+- Jan 10 — No response
+- Jan 11 — Follow-up sent
+- Jan 20 — Records requested
+
+Timeline must be:
+- automatic
+- sortable
+- case-linked
+- printable
+- usable inside evidence packets
+
+--------------------------------------------------
+EVIDENCE PACKET GENERATOR
+--------------------------------------------------
+
+Add button inside each case:
+“Generate Evidence Packet”
+
+Support packet types:
+- Detention Packet
+- Court Packet
+- Complaint Packet
+- Full Case Packet
+
+Every packet must include:
+1. Cover Page
+2. Case Summary
+3. Timeline
+4. Documents Sent
+5. Delivery Proof
+6. Responses / Non-Responses
+7. Supporting Records
+8. Discrepancy Notes
+9. Exhibit Index
+
+Exhibit labels must auto-generate:
+- Exhibit A
+- Exhibit B
+- Exhibit C
+
+Each exhibit must include:
+- title
+- source type
+- source id
+- date
+
+If a case has conflicting dates or detention lengths, create a dedicated discrepancy section automatically.
+
+Output as printable packet and exportable PDF.
+
+--------------------------------------------------
+NEXT ACTION ENGINE
+--------------------------------------------------
+
+System must always show the user what to do next.
+
+Rules:
+- after sending a document → create deadline
+- if no response by deadline → suggest follow-up
+- if repeated no response → suggest escalation
+- if long detention / no court date → suggest complaint path
+- after release → suggest records request + discrepancy review + evidence packet
+
+UI panel:
+“Next Step”
+
+Examples:
+- Send follow-up notice
+- Request records
+- Generate complaint
+- Build evidence packet
+
+User should never have to guess what to do next.
+
+--------------------------------------------------
+PATTERN DETECTION
+--------------------------------------------------
+
+If the case shows:
+- long detention
+- no court date
+- repeated delay
+- multiple missed response windows
+
+Set:
+- pattern_flag = true
+- severity = high
+
+Then recommend:
+- federal complaint
+- state complaint
+- evidence packet generation
+
+--------------------------------------------------
+ORGANIZATION DASHBOARD + MULTI-CASE MANAGEMENT
+--------------------------------------------------
+
+Add a full organization layer so the system can manage multiple cases at once.
+
+This is not just a single-case app.
+
+Create a dashboard that supports:
+- multiple clients
+- multiple cases per client
+- multiple modules per case
+- quick status review
+- deadline review
+- next action review
+
+MAIN ORGANIZATION DASHBOARD MUST SHOW:
+- total active cases
+- detention cases
+- court cases
+- debt/credit cases
+- cases needing action
+- overdue deadlines
+- newly generated documents
+- recently updated cases
+
+CASE LIST VIEW MUST SUPPORT:
+- search
+- filter by module
+- filter by county
+- filter by status
+- filter by urgency
+- sort by newest
+- sort by oldest
+- sort by next deadline
+- sort by last activity
+
+CASE STATUS OPTIONS:
+- draft
+- generated
+- sent
+- awaiting_response
+- follow_up_needed
+- escalated
+- closed
+
+CLIENT / CASE RELATIONSHIP:
+One client may have:
+- one detention case
+- one court case
+- one credit case
+- multiple related documents
+
+Allow linking related cases together.
+
+Example:
+Detention case can link to:
+- court response case
+- complaint case
+- records request case
+
+ORGANIZATION FEATURES:
+- dashboard cards
+- case tiles
+- multi-case timeline list
+- “needs action now” queue
+- deadline calendar view
+- grouped exhibits per case
+- packet generation per case
+
+ADD A “WORK QUEUE” VIEW:
+This should show:
+- documents waiting to be mailed
+- deadlines due soon
+- no-response follow-ups due
+- cases flagged as urgent
+- detention cases with no court date
+- post-release cases needing records requests
+
+MULTI-CASE RULE:
+User should be able to open one client and see:
+- all active matters
+- all sent documents
+- all upcoming deadlines
+- all evidence packets
+- next step for each case
+
+--------------------------------------------------
+DATA MODELS / TABLES
